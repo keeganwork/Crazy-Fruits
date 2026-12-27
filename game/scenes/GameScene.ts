@@ -307,7 +307,7 @@ export class GameScene extends BaseScene {
   }
 
   private addSprite(t: Target): void {
-    this.sprites.set(t.id, this.image(t.x, t.y, t.type).setDepth(10));
+    this.sprites.set(t.id, this.image(t.x, t.y, t.type).setDepth(t.kind === 'bomb' ? 10.5 : 10));
     if (backgroundSpec(this.services.background).wall) {
       this.shadows.set(t.id, this.image(t.x, t.y, 'glow').setTint(0x000000).setAlpha(0.5).setDepth(2));
     }
@@ -340,7 +340,7 @@ export class GameScene extends BaseScene {
   private showSlice(t: Target, angle: number, gained: number | null): void {
     this.dropSprite(t);
     this.effects.slice({ ...t, key: t.type }, angle, t.kind === 'giant');
-    if (gained !== null) this.floatText(t.x, t.y - t.radius, `+${gained}`, '#ffffff');
+    if (gained !== null) this.floatText(t.x, t.y - t.radius / 2, `+${gained}`, '#ffffff');
   }
 
   private floatText(x: number, y: number, content: string, color: string, size = 58): Phaser.GameObjects.Text {

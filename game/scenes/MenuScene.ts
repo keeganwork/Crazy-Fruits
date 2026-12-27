@@ -1,3 +1,4 @@
+import { FRUIT_SCALE } from '../../shared/config/game';
 import type { RemoteKey } from '../platform/keys';
 import { BaseScene, CENTER_X, TITLE_FONT } from './BaseScene';
 
@@ -88,7 +89,7 @@ export class MenuScene extends BaseScene {
     ];
     spots.forEach(([key, x, y, scale], i) => {
       const img = this.image(x, y, key).setAngle(i % 2 ? 12 : -14).setDepth(-1);
-      img.setScale(img.scale * scale);
+      img.setScale((img.scale * scale) / FRUIT_SCALE);
       this.tweens.add({
         targets: img, y: y - 26, angle: img.angle + 10, duration: 1500 + i * 170, yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
       });

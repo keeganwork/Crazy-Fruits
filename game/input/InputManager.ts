@@ -21,6 +21,7 @@ export class InputManager implements MotionListener {
   private running = false;
   private frameTimes: number[] = [];
   private remote: Point = { x: GAME_WIDTH / 2, y: GAME_HEIGHT / 2 };
+  private manualUsed = false;
 
   constructor(
     private readonly tracker: PlayerTracker,
@@ -62,6 +63,7 @@ export class InputManager implements MotionListener {
     this.mode = 'manual';
     this.tracker.setCount(1);
     this.remote = { x: GAME_WIDTH / 2, y: GAME_HEIGHT / 2 };
+    this.manualUsed = false;
   }
 
   onFrames(frames: MotionFrame[]): void {
@@ -91,6 +93,7 @@ export class InputManager implements MotionListener {
     const now = performance.now();
     this.tracker.players[0].pushHand('right', now, now, p);
     this.remote = { ...p };
+    this.manualUsed = true;
   }
 
   /** 遥控器方向键：光标朝该方向切出一刀。 */
@@ -106,11 +109,12 @@ export class InputManager implements MotionListener {
     };
     if (to.x === from.x && to.y === from.y) return;
     this.remote = to;
+    this.manualUsed = true;
     this.tracker.players[0].pushSlash('right', from, to, performance.now());
   }
 
-  /** 手动模式下的光标位置。 */
-  get manualCursor(): Point {
-    return this.remote;
+  /** 手动模式下的光标位置；还没用鼠标或遥控器动过时为 null。 */
+  get manualCursor(): Point | null {
+    return this.manualUsed ? this.remote : null;
   }
 }

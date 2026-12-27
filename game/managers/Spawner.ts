@@ -83,7 +83,8 @@ export class Spawner {
     const x = bottom ? lerp(MARGIN, GAME_WIDTH - MARGIN, at) : side === 'left' ? -base.radius : GAME_WIDTH + base.radius;
     const y = bottom ? GAME_HEIGHT + base.radius : lerp(...SIDE_Y, at);
     // 最高点：两侧飞入的从起点再向上抛一段。
-    const apex = bottom ? lerp(200, 460, this.random()) : y - lerp(120, 280, this.random());
+    // 大水果的最高点要压低一些，整个留在画面内。
+    const apex = Math.max(base.radius + 10, bottom ? lerp(200, 460, this.random()) : y - lerp(120, 280, this.random()));
     const vy = -Math.sqrt(2 * RULES.gravity * (y - apex));
     // 从起抛到落出画面底部的时间。
     const airTime = (-vy + Math.sqrt(vy * vy + 2 * RULES.gravity * (GAME_HEIGHT + base.radius - y))) / RULES.gravity;

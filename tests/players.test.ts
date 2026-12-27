@@ -22,6 +22,11 @@ function two(): PlayerTracker {
   return tracker;
 }
 
+/** 同样的结果连续给三帧：确认有人之后才开始跟踪。 */
+function see(t: PlayerTracker, people: MotionFrame[], now: number): void {
+  for (let i = 0; i < 3; i++) t.handleFrames(people, now);
+}
+
 /** 各玩家位当前身体中心的画面横坐标。 */
 const centers = (t: PlayerTracker) =>
   t.players.map((p) => {
@@ -65,7 +70,7 @@ describe('两名玩家', () => {
 
   it('两人同样的姿势，光标各在自己一侧', () => {
     const t = two();
-    t.handleFrames([person(1, SCREEN_LEFT), person(1, SCREEN_RIGHT)], 0);
+    see(t, [person(1, SCREEN_LEFT), person(1, SCREEN_RIGHT)], 0);
     const mid = t.players.map((p) => (p.hands.left.position!.x + p.hands.right.position!.x) / 2);
     expect(mid[0]).toBeLessThan(800);
     expect(mid[1]).toBeGreaterThan(1120);
@@ -73,28 +78,28 @@ describe('两名玩家', () => {
 
   it('一人短暂被挡住，回来后仍是原来的玩家；离开够久后位置让给新人', () => {
     const t = two();
-    t.handleFrames([person(1, SCREEN_LEFT), person(1, SCREEN_RIGHT)], 0);
-    t.handleFrames([person(500, SCREEN_RIGHT)], 500);
+    see(t, [person(1, SCREEN_LEFT), person(1, SCREEN_RIGHT)], 0);
+    see(t, [person(500, SCREEN_RIGHT)], 500);
     expect(t.visible(500, 100)).toBe(1);
     const epoch = t.epoch(0);
-    t.handleFrames([person(900, SCREEN_RIGHT), person(900, SCREEN_LEFT)], 900);
+    see(t, [person(900, SCREEN_RIGHT), person(900, SCREEN_LEFT)], 900);
     expect(t.epoch(0)).toBe(epoch);
     for (let ms = 1000; ms < 3000; ms += 100) t.handleFrames([person(ms, SCREEN_RIGHT)], ms);
-    t.handleFrames([person(3000, SCREEN_RIGHT), person(3000, SCREEN_LEFT)], 3000);
+    see(t, [person(3000, SCREEN_RIGHT), person(3000, SCREEN_LEFT)], 3000);
     expect(t.epoch(0)).toBeGreaterThan(epoch);
     expect(centers(t)[0]).toBeCloseTo(SCREEN_LEFT);
   });
 
   it('同一个人被报两次时只算一人', () => {
     const t = two();
-    t.handleFrames([person(1, 0), person(1, 0.01)], 0);
+    see(t, [person(1, 0), person(1, 0.01)], 0);
     expect(t.visible(0, 100)).toBe(1);
   });
 
   it('单人模式控制整个画布，且只跟踪一人', () => {
     const t = new PlayerTracker();
     t.setCount(1);
-    t.handleFrames([person(1, 0), person(1, SCREEN_LEFT)], 0);
+    see(t, [person(1, 0), person(1, SCREEN_LEFT)], 0);
     expect(t.players).toHaveLength(1);
     const { left, right } = t.players[0].hands;
     expect((left.position!.x + right.position!.x) / 2).toBeCloseTo(960);

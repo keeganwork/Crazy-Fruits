@@ -26,7 +26,12 @@ export interface FruitSpec {
   juice: number;
 }
 
-export const FRUITS: readonly FruitSpec[] = [
+/** 水果和炸弹的整体大小倍数；下面各项的半径是放大前的基准值。炸弹放得少一些，免得躲不开。 */
+export const FRUIT_SCALE = 2.2;
+const BOMB_SCALE = 1.8;
+const enlarge = <T extends FruitSpec>(f: T): T => ({ ...f, radius: Math.round(f.radius * FRUIT_SCALE) });
+
+const BASE_FRUITS: readonly FruitSpec[] = [
   { key: 'watermelon', name: '西瓜', radius: 108, points: 10, juice: 0xff3b4a },
   { key: 'coconut', name: '椰子', radius: 90, points: 10, juice: 0xf4fbff },
   { key: 'pineapple', name: '菠萝', radius: 100, points: 10, juice: 0xffd93b },
@@ -47,20 +52,23 @@ export const FRUITS: readonly FruitSpec[] = [
   { key: 'cherry', name: '车厘子', radius: 84, points: 15, juice: 0xc8102e },
   { key: 'avocado', name: '加州牛油果', radius: 82, points: 10, juice: 0xb7d84b },
 ];
+export const FRUITS: readonly FruitSpec[] = BASE_FRUITS.map(enlarge);
 
 /** 限时模式里偶尔出现的特殊水果，切中后立即生效。 */
 export type SpecialKey = 'golden' | 'freeze' | 'storm' | 'double';
-export const SPECIALS: Record<SpecialKey, FruitSpec & { effect: string }> = {
+type SpecialSpec = FruitSpec & { effect: string };
+const BASE_SPECIALS: Record<SpecialKey, SpecialSpec> = {
   golden: { key: 'golden', name: '金苹果', radius: 72, points: 30, juice: 0xffd23c, effect: '+3 秒' },
   freeze: { key: 'freeze', name: '冰冻果', radius: 76, points: 10, juice: 0x9be8ff, effect: '时间变慢！' },
   storm: { key: 'storm', name: '风暴果', radius: 76, points: 10, juice: 0xff7ad9, effect: '水果雨！' },
   double: { key: 'double', name: '双倍果', radius: 76, points: 10, juice: 0xb98cff, effect: '双倍得分！' },
 };
+export const SPECIALS = Object.fromEntries(Object.entries(BASE_SPECIALS).map(([k, f]) => [k, enlarge(f)])) as Record<SpecialKey, SpecialSpec>;
 /** 限时模式最后出场的巨型水果，可以反复切。 */
-export const GIANT: FruitSpec = { key: 'giant', name: '巨型南瓜', radius: 170, points: 5, juice: 0xff9a2e };
+export const GIANT: FruitSpec = enlarge({ key: 'giant', name: '巨型南瓜', radius: 170, points: 5, juice: 0xff9a2e });
 export const ALL_FRUITS: readonly FruitSpec[] = [...FRUITS, ...Object.values(SPECIALS), GIANT];
 
-export const BOMB_RADIUS = 74;
+export const BOMB_RADIUS = Math.round(74 * BOMB_SCALE);
 
 export interface ModeSpec {
   label: string;

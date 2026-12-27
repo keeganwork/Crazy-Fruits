@@ -12,6 +12,19 @@ const SWAP_MIN_DISTANCE = 260;
 /** 没有场景取用时最多保留的帧数。 */
 const MAX_KEPT_FRAMES = 30;
 
+/** 识别模型偶尔把衣架、靠垫当成人：两肩都清楚、连续出现几帧才算有人。 */
+const PERSON_MIN_CONFIDENCE = 0.65;
+const PERSON_MIN_SHOULDER = 0.04;
+const PERSON_FRAMES = 3;
+/** 中间漏掉不超过这么久仍算连续。 */
+const PERSON_GAP_MS = 500;
+
+function looksLikePerson({ body, aspect }: MotionFrame): boolean {
+  if (!body) return false;
+  const { left_shoulder: l, right_shoulder: r } = body;
+  return Math.min(l.confidence, r.confidence) >= PERSON_MIN_CONFIDENCE && Math.hypot((l.x - r.x) * aspect, l.y - r.y) >= PERSON_MIN_SHOULDER;
+}
+
 interface TimedFrame {
   frame: MotionFrame;
   /** 收到的本地时间。 */
@@ -27,6 +40,8 @@ export class GestureEngine {
   /** 最近一帧原始数据，供校准和调试显示。 */
   lastFrame: MotionFrame | null = null;
   private lastFrameAt = -Infinity;
+  private personFrames = 0;
+  private personAt = -Infinity;
   private pending: SlashSegment[] = [];
   private frames: TimedFrame[] = [];
   private swapped = false;
@@ -53,7 +68,11 @@ export class GestureEngine {
 
   handleFrame(frame: MotionFrame, now: number): void {
     this.lastFrame = frame;
-    if (!frame.body) return;
+    // 没确认有人之前不跟踪手：不显示手势点，也切不了东西。
+    if (!looksLikePerson(frame)) return;
+    if (now - this.personAt > PERSON_GAP_MS) this.personFrames = 0;
+    this.personAt = now;
+    if (++this.personFrames < PERSON_FRAMES) return;
     this.frames.push({ frame, at: now });
     if (this.frames.length > MAX_KEPT_FRAMES) this.frames.shift();
     this.lastFrameAt = now;
@@ -119,6 +138,8 @@ export class GestureEngine {
     this.swapped = false;
     this.lastFrame = null;
     this.lastFrameAt = -Infinity;
+    this.personFrames = 0;
+    this.personAt = -Infinity;
   }
 
   /** 双手交叉时模型可能突然对调左右腕，那会横贯屏幕误切一刀；这里保持每条轨迹的连续性。 */

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GestureEngine } from '../game/gesture/GestureEngine';
 import { GESTURE } from '../shared/config/gesture';
 import type { Point, SlashSegment } from '../shared/types/motion';
+import type { MotionFrame } from '../shared/types/motion';
 import { emptyFrame, frame, seeded } from './helpers';
 
 const lerp = (a: Point, b: Point, t: number): Point => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -114,7 +115,7 @@ describe('坐标映射', () => {
   const settle = (mirror: boolean, dx = 0) => {
     const e = new GestureEngine();
     e.configure('medium', mirror);
-    e.handleFrame(frame(1, { x: 0.7 + dx, y: 0.4 }, { x: 0.3 + dx, y: 0.4 }, dx), 1);
+    for (let t = 1; t <= 3; t++) e.handleFrame(frame(t, { x: 0.7 + dx, y: 0.4 }, { x: 0.3 + dx, y: 0.4 }, dx), t);
     return { left: e.hands.left.position!, right: e.hands.right.position! };
   };
 
@@ -130,5 +131,31 @@ describe('坐标映射', () => {
 
   it('玩家站偏时，同样的姿势对应同样的画布位置', () => {
     expect(settle(true, 0.2).left.x).toBeCloseTo(settle(true).left.x);
+  });
+});
+
+describe('先有人，才有手势点', () => {
+  const at = { x: 0.5, y: 0.5 };
+  const shoulders = (t: number, confidence: number) => {
+    const f = frame(t, at, at);
+    f.body!.left_shoulder.confidence = f.body!.right_shoulder.confidence = confidence;
+    return f;
+  };
+  const run = (frames: MotionFrame[]) => {
+    const engine = new GestureEngine();
+    frames.forEach((f) => engine.handleFrame(f, f.timestamp));
+    return engine;
+  };
+
+  it('肩膀看不清的结果不算人', () => {
+    const engine = run([0, 100, 200, 300, 400].map((t) => shoulders(t, 0.55)));
+    expect(engine.hands.left.position).toBeNull();
+    expect(engine.playerVisible(400, 1000)).toBe(false);
+  });
+
+  it('只闪现一两帧不算人，连续三帧才出现手势点', () => {
+    expect(run([shoulders(0, 0.9), shoulders(100, 0.9)]).hands.left.position).toBeNull();
+    expect(run([shoulders(0, 0.9), shoulders(1000, 0.9), shoulders(2000, 0.9)]).hands.left.position).toBeNull();
+    expect(run([0, 100, 200].map((t) => shoulders(t, 0.9))).hands.left.position).not.toBeNull();
   });
 });
