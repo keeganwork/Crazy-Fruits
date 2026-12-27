@@ -65,7 +65,7 @@ const byScore = (a: GameResult, b: GameResult) => b.score - a.score || b.playedA
 
 const ALLOWED: { [K in keyof Settings]: readonly Settings[K][] } = {
   sound: [true, false],
-  music: ['mix', 'sport', 'kungfu', 'off'],
+  music: ['mix', 'sport', 'kungfu', 'custom', 'off'],
   background: [...BACKGROUNDS.map((b) => b.key), 'random'],
   difficulty: ['easy', 'normal', 'hard'],
   sensitivity: ['low', 'medium', 'high'],

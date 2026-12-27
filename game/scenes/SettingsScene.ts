@@ -1,5 +1,6 @@
 import { DIFFICULTIES } from '../../shared/config/game';
 import { SENSITIVITY } from '../../shared/config/gesture';
+import { CUSTOM_TRACKS } from '../assets/files';
 import type { Settings } from '../../shared/types/game';
 import type { RemoteKey } from '../platform/keys';
 import { BaseScene, CENTER_X } from './BaseScene';
@@ -21,7 +22,11 @@ const ON_OFF = [[true, '开'], [false, '关']] as const;
 const OPTIONS = [
   option({
     key: 'music', name: '背景音乐', hint: '动感：电子、摇滚；功夫：笛子、琵琶、大鼓',
-    choices: [['mix', '全部随机'], ['sport', '动感'], ['kungfu', '功夫'], ['off', '关']],
+    choices: [
+      ['mix', '全部随机'], ['sport', '动感'], ['kungfu', '功夫'],
+      ...(CUSTOM_TRACKS.length > 0 ? [['custom', '我的音乐'] as const] : []),
+      ['off', '关'],
+    ],
   }),
   option({ key: 'sound', name: '音效', hint: '切水果、炸弹和按钮的声音', choices: ON_OFF }),
   option({

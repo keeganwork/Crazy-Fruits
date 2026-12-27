@@ -21,3 +21,9 @@ android/app/src/main/assets/www/
 *.csr
 keystore.properties
 __pycache__/
+
+# 自己下载的音乐：仓库是公开的，默认不提交，避免误传有版权的歌曲
+music/**
+!music/**/
+!music/README.md
+!music/**/.gitkeep

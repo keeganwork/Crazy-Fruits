@@ -26,6 +26,8 @@ npm run dev
 
 ## 构建电视安装包
 
+想加自己的背景音乐，见 [music/README.md](music/README.md)。
+
 每次提交 PR 或合并到 main，GitHub Actions 会自动测试并生成 `crazy-fruits-apk`。本机构建需要 JDK 17 和 Android SDK 35：
 
 ```bash

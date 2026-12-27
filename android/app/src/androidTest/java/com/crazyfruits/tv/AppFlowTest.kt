@@ -3,6 +3,7 @@ package com.crazyfruits.tv
 import android.Manifest
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.util.Base64
 import android.util.Log
 import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
@@ -110,6 +111,28 @@ class AppFlowTest {
             waitFor(scenario, "__game.scene.isActive('Network')")
             gameScreenshot(scenario, "network")
             evaluate(scenario, "CrazyFruitsNative.setLanEnabled(false)")
+        }
+    }
+
+    /** music/README.md 列出的格式，电视网页组件都要能解码。 */
+    @Test
+    fun webViewDecodesSupportedAudioFormats() {
+        val samples = instrumentation.context.assets
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            waitFor(scenario, "window.__game && __game.scene.isActive('Menu')")
+            evaluate(scenario, "window.__audio = {}")
+            val formats = listOf("mp3", "m4a", "aac", "ogg", "opus", "wav", "flac")
+            for (format in formats) {
+                val data = Base64.encodeToString(samples.open("audio/t.$format").use { it.readBytes() }, Base64.NO_WRAP)
+                evaluate(
+                    scenario,
+                    "(new OfflineAudioContext(1, 1, 44100).decodeAudioData(Uint8Array.from(atob('$data'), c => c.charCodeAt(0)).buffer)" +
+                        ".then(b => __audio.$format = b.duration > 0.1, e => __audio.$format = String(e)), 0)",
+                )
+            }
+            waitFor(scenario, "Object.keys(__audio).length === ${formats.size}")
+            val result = evaluate(scenario, "Object.entries(__audio).filter(([, v]) => v !== true).join()")
+            assertEquals("解码失败的格式", "\"\"", result)
         }
     }
 

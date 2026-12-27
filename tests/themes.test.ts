@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FRUITS } from '../shared/config/game';
-import { BACKGROUNDS, TRACKS, type TrackSpec } from '../shared/config/themes';
-import { pickTrack } from '../game/managers/MusicPlayer';
+import { BACKGROUNDS, customTrack, TRACKS, type TrackSpec } from '../shared/config/themes';
+import { menuTrack, pickTrack } from '../game/managers/MusicPlayer';
 import { sanitizeSettings } from '../game/platform/storage';
 
 const asset = (path: string) => existsSync(resolve(import.meta.dirname, '../game/assets', path));
@@ -28,6 +28,26 @@ describe('选曲', () => {
 
   it('关闭音乐时不选曲', () => {
     expect(pickTrack('off', null)).toBeNull();
+  });
+});
+
+describe('自己添加的音乐', () => {
+  const own = ['跑.mp3', 'sport/冲.M4A', 'menu/首页.ogg'].map(customTrack);
+  const all = [...TRACKS, ...own];
+
+  it('子目录决定用途，文件名是曲名', () => {
+    expect(own.map((t) => [t.name, t.style])).toEqual([['跑', 'custom'], ['冲', 'sport'], ['首页', 'menu']]);
+  });
+
+  it('“我的音乐”只放自己的对局曲，没有时按全部随机', () => {
+    const picked = new Set(Array.from({ length: 10 }, (_, i) => pickTrack('custom', null, () => i / 10, all)!.name));
+    expect([...picked].sort()).toEqual(['冲', '跑']);
+    expect(pickTrack('custom', null)).not.toBeNull();
+  });
+
+  it('首页优先用自己的曲子', () => {
+    expect(menuTrack(all)!.name).toBe('首页');
+    expect(menuTrack(TRACKS)!.key).toBe('fruit-market');
   });
 });
 

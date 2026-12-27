@@ -20,11 +20,12 @@ export const BACKGROUNDS: readonly BackgroundSpec[] = [
   { key: 'neon', name: '霓虹都市', drift: 0x7fe3ff },
 ];
 
-export type MusicStyle = 'sport' | 'kungfu';
+export type MusicStyle = 'sport' | 'kungfu' | 'custom';
+/** custom：只放自己添加的音乐。 */
 export type MusicChoice = 'mix' | MusicStyle | 'off';
 
 export interface TrackSpec {
-  /** 文件名：game/assets/music/<key>.ogg */
+  /** 内置曲是 game/assets/music/<key>.ogg；自己添加的是 custom:<music/ 下的路径>。 */
   key: string;
   name: string;
   style: MusicStyle | 'menu';
@@ -39,3 +40,15 @@ export const TRACKS: readonly TrackSpec[] = [
   { key: 'drunken-step', name: '醉步', style: 'kungfu' },
   { key: 'arena-showdown', name: '擂台争锋', style: 'kungfu' },
 ];
+
+/** 自己添加的音乐支持的格式。要和 game/assets/files.ts 里的匹配规则一致。 */
+export const AUDIO_FORMATS = ['mp3', 'm4a', 'aac', 'ogg', 'opus', 'wav', 'flac'] as const;
+export const CUSTOM_PREFIX = 'custom:';
+
+/** path 是 music/ 下的相对路径：子目录决定用途，文件名就是曲名。 */
+export function customTrack(path: string): TrackSpec {
+  const parts = path.split('/');
+  const folder = parts.length > 1 ? parts[0] : '';
+  const style = folder === 'menu' || folder === 'sport' || folder === 'kungfu' ? folder : 'custom';
+  return { key: CUSTOM_PREFIX + path, name: parts[parts.length - 1].replace(/\.\w+$/, ''), style };
+}
