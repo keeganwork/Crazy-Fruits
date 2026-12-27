@@ -72,8 +72,8 @@ class AppFlowTest {
         instrumentation.setInTouchMode(false)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             waitFor(scenario, "window.__game && __game.scene.isActive('Menu')")
-            // 首页就打开摄像头，可以直接用手选。
-            waitFor(scenario, "__services.input.status.state === 'streaming'")
+            // 首页不开摄像头。
+            waitFor(scenario, "__services.input.status.state === 'idle'")
             gameScreenshot(scenario, "menu")
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
             waitFor(scenario, "__game.scene.isActive('Mode')")
@@ -83,7 +83,7 @@ class AppFlowTest {
             waitFor(scenario, "__services.input.poseFps(performance.now()) > 0")
             gameScreenshot(scenario, "calibration")
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            waitFor(scenario, "__game.scene.isActive('Menu')")
+            waitFor(scenario, "__game.scene.isActive('Menu') && __services.input.status.state === 'idle'")
         }
     }
 

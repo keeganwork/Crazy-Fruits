@@ -20,8 +20,8 @@ export class ResultScene extends BaseScene {
 
   create({ result, isBest, playerScores, unlocked }: ResultData): void {
     this.setup();
-    this.enableHands();
-    const { storage, audio } = this.services;
+    const { storage, audio, input } = this.services;
+    input.stopMotion();
     this.title(CENTER_X, 130, isBest ? '新纪录！' : result.players === 2 ? '双人成绩' : '本局成绩', 110);
 
     if (result.players === 2) {

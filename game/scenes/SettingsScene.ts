@@ -57,7 +57,6 @@ export class SettingsScene extends BaseScene {
 
   create(): void {
     this.setup();
-    this.enableHands();
     this.needsReload = false;
     const { settings, native } = this.services;
     this.title(CENTER_X, 95, '设置', 84);

@@ -51,6 +51,12 @@ export class InputManager implements MotionListener {
     this.tracker.reset();
   }
 
+  /** 回到菜单：关闭摄像头，下一局重新默认使用体感。 */
+  release(): void {
+    this.stopMotion();
+    this.mode = 'motion';
+  }
+
   useManual(): void {
     this.stopMotion();
     this.mode = 'manual';

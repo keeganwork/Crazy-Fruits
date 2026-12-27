@@ -1,12 +1,10 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../../shared/config/game';
-import { pointSegmentDistance } from '../collision/geometry';
 import { Backdrop } from '../effects/Backdrop';
 import { SliceEffects } from '../effects/SliceEffects';
 import { DwellSelector } from '../input/DwellSelector';
 import { HandCursors } from '../objects/HandCursors';
 import type { ResultGroup } from '../../shared/types/game';
-import type { SlashSegment } from '../../shared/types/motion';
 import type { RemoteKey } from '../platform/keys';
 import type { Services } from '../services';
 import { Button, type ButtonOptions } from '../objects/Button';
@@ -27,8 +25,6 @@ export abstract class BaseScene extends Phaser.Scene {
   protected backdrop!: Backdrop;
   protected effects!: SliceEffects;
   private readonly dwell = new DwellSelector<Button>();
-  /** 已切开一个水果，正等动画播完再跳转。 */
-  private leaving = false;
 
   protected get services(): Services {
     return this.registry.get('services') as Services;
@@ -42,7 +38,6 @@ export abstract class BaseScene extends Phaser.Scene {
   protected setup(): void {
     this.buttons = [];
     this.focused = null;
-    this.leaving = false;
     this.dwell.reset();
     this.cameras.main.setOrigin(0, 0).setZoom(this.renderScale);
     this.cameras.main.fadeIn(200, 20, 8, 3);
@@ -57,39 +52,7 @@ export abstract class BaseScene extends Phaser.Scene {
     });
   }
 
-  /** 菜单类页面：显示双手光标，手停在按钮上，或挥手切开按钮上的水果，即可按下。遥控器照常可用。 */
-  protected enableHands(): void {
-    const cursors = new HandCursors(this, this.services);
-    const update = (_time: number, delta: number) => {
-      const now = performance.now();
-      const { gesture, input } = this.services;
-      gesture.tick(now);
-      const slashes = gesture.takeSlashes();
-      if (input.mode !== 'motion') return;
-      this.sliceButtons(slashes);
-      cursors.update(now, delta);
-      this.selectByHand(cursors, now);
-    };
-    this.events.on(Phaser.Scenes.Events.UPDATE, update);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.UPDATE, update));
-  }
-
-  private sliceButtons(slashes: readonly SlashSegment[]): void {
-    if (this.leaving) return;
-    for (const s of slashes) {
-      if (s.predicted) continue;
-      const button = this.buttons.find((b) => b.fruit && pointSegmentDistance(b.fruit, s.from, s.to) < b.fruit.radius * 0.8);
-      if (!button?.fruit) continue;
-      this.leaving = true;
-      this.focus(button, true);
-      button.hideFruit();
-      this.effects.slice(button.fruit, Math.atan2(s.to.y - s.from.y, s.to.x - s.from.x));
-      this.services.audio.slice(0);
-      this.time.delayedCall(420, () => button.press());
-      return;
-    }
-  }
-
+  /** 游戏暂停时用手选按钮：停在按钮上一秒按下。 */
   protected selectByHand(cursors: HandCursors, now: number): void {
     const pressed = this.dwell.update(cursors.points, this.buttons, now);
     const { state } = this.dwell;

@@ -1,10 +1,7 @@
-import { CAMERA_TEXT } from '../platform/cameraText';
 import type { RemoteKey } from '../platform/keys';
 import { BaseScene, CENTER_X, TITLE_FONT } from './BaseScene';
 
 export class MenuScene extends BaseScene {
-  private cameraHint!: Phaser.GameObjects.Text;
-
   constructor() {
     super('Menu');
   }
@@ -13,10 +10,9 @@ export class MenuScene extends BaseScene {
     this.services.shuffleBackground();
     this.setup();
     const { native, input, storage } = this.services;
-    // 首页就打开摄像头，走到电视前就能直接用手操作。
-    input.startMotion(1);
-    this.enableHands();
-    this.cameraHint = this.text(CENTER_X, 455, '', 32, { color: '#fff1d6' });
+    // 菜单只用遥控器，摄像头进入切水果时才打开。
+    input.release();
+    this.text(CENTER_X, 455, '用遥控器选择，进入游戏后开启体感', 32, { color: '#fff1d6' });
 
     this.decorate();
     this.logo();
@@ -54,13 +50,6 @@ export class MenuScene extends BaseScene {
       .filter(([, score]) => score > 0)
       .map(([name, score]) => `${name}最高分 ${score}`);
     this.text(CENTER_X, 1010, best.length > 0 ? `经典模式　${best.join('　')}` : '', 36, { color: '#ffe9a8' });
-  }
-
-  override update(): void {
-    const { input } = this.services;
-    const seen = input.playersReady(performance.now(), 1000, 1);
-    const hint = seen ? '已识别到你：挥手切开按钮上的水果，或手停在按钮上一秒' : (CAMERA_TEXT[input.status.state] ?? '站到电视前约 2 米处，可以直接用手选择');
-    if (this.cameraHint.text !== hint) this.cameraHint.setText(hint).setColor(seen ? '#8dff9a' : '#fff1d6');
   }
 
   protected override onKey(key: RemoteKey): void {

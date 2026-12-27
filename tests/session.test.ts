@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession, type GameEvent, type Target } from '../game/core/GameSession';
 import { segmentDistance } from '../game/collision/geometry';
-import { DIFFICULTIES, GAME_WIDTH, RULES } from '../shared/config/game';
+import { DIFFICULTIES, GAME_HEIGHT, GAME_WIDTH, RULES } from '../shared/config/game';
 import type { Difficulty, GameMode } from '../shared/types/game';
 import type { SlashSegment } from '../shared/types/motion';
 import { seeded } from './helpers';
@@ -89,22 +89,38 @@ describe('经典模式规则', () => {
     expect(s.slash([cut(900, 500)])).toEqual([]);
   });
 
-  it.each(['easy', 'normal', 'hard'] as const)('%s：水果都会飞到可切高度且不出左右边界', (difficulty) => {
+  it.each(['easy', 'normal', 'hard'] as const)('%s：水果都会飞进可切范围，进来后不再出左右边界', (difficulty) => {
     const s = new GameSession('classic', difficulty, seeded(7));
     const top = new Map<number, number>();
+    const entered = new Set<number>();
     for (let ms = 0; ms < 180_000; ms += 16) {
       s.lives!.lives = 99;
       s.update(16);
       for (const t of s.targets) {
-        expect(t.x).toBeGreaterThan(t.radius);
-        expect(t.x).toBeLessThan(GAME_WIDTH - t.radius);
-        top.set(t.id, Math.min(top.get(t.id) ?? Infinity, t.y));
+        const inside = t.x > t.radius && t.x < GAME_WIDTH - t.radius;
+        if (inside) entered.add(t.id);
+        else expect(entered.has(t.id)).toBe(false);
+        if (inside) top.set(t.id, Math.min(top.get(t.id) ?? Infinity, t.y));
       }
     }
     const done = [...top].filter(([id]) => !s.targets.some((t) => t.id === id)).map(([, y]) => y);
     expect(done.length).toBeGreaterThan(80);
-    expect(Math.min(...done)).toBeGreaterThan(150);
-    expect(Math.max(...done)).toBeLessThan(500);
+    expect(Math.min(...done)).toBeGreaterThan(130);
+    expect(Math.max(...done)).toBeLessThan(730);
+  });
+
+  it('一波三个以上时，左、右、下同时出现', () => {
+    const s = new GameSession('frenzy', 'normal', seeded(11));
+    for (let ms = 0; ms <= RULES.firstWaveMs + 32; ms += 16) {
+      const spawned = s.update(16).flatMap((e) => (e.type === 'spawn' ? [e.target] : []));
+      if (spawned.length === 0) continue;
+      expect(spawned.length).toBeGreaterThanOrEqual(3);
+      expect(spawned.some((t) => t.x < 0 && t.vx > 0)).toBe(true);
+      expect(spawned.some((t) => t.x > GAME_WIDTH && t.vx < 0)).toBe(true);
+      expect(spawned.some((t) => t.y > GAME_HEIGHT)).toBe(true);
+      return;
+    }
+    throw new Error('没有出第一波');
   });
 
   it('不操作时一局会自然结束', () => {

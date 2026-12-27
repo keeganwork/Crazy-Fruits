@@ -13,7 +13,6 @@ export class AchievementsScene extends BaseScene {
 
   create(): void {
     this.setup();
-    this.enableHands();
     const { storage, settings } = this.services;
     const progress = readProgress(storage.stats);
     const done = ACHIEVEMENTS.filter((a) => isDone(a, progress)).length;

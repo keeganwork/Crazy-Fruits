@@ -13,7 +13,6 @@ export class BackgroundScene extends BaseScene {
 
   create(): void {
     this.setup();
-    this.enableHands();
     this.title(CENTER_X, 95, '换背景', 90);
     const ring = this.add.graphics().setDepth(30);
     const mark = this.text(0, 0, '使用中', 30, { color: '#3a1500', backgroundColor: '#ffe14d', fontStyle: 'bold', padding: { x: 14, y: 6 } }).setDepth(31);
