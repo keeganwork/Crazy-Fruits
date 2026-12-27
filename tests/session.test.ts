@@ -248,3 +248,34 @@ describe('限时挑战与水果狂欢', () => {
     expect(three([narrow(760, 0), narrow(900, 0), narrow(1040, 1)])).toBe(0);
   });
 });
+
+describe('自定义时长', () => {
+  const run = (s: GameSession) => {
+    let ms = 0;
+    while (!s.over && ms < 600_000) {
+      if (s.lives) s.lives.lives = 99;
+      s.update(16);
+      ms += 16;
+    }
+    return ms;
+  };
+
+  it('经典模式限时：到点结束，没有巨型水果', () => {
+    const s = new GameSession('classic', 'normal', seeded(2), 120);
+    expect(run(s)).toBeCloseTo(120_000, -2);
+    expect(s.targets.some((t) => t.kind === 'giant')).toBe(false);
+  });
+
+  it('经典模式默认不限时；切炸弹只扣心不减时间', () => {
+    expect(game('classic', 'normal').timer).toBeNull();
+    const s = new GameSession('classic', 'normal', () => 0.5, 60);
+    place(s, { kind: 'bomb', type: 'bomb', points: 0 });
+    s.slash([cut(900, 500)]);
+    expect(s.lives!.lives).toBe(DIFFICULTIES.normal.lives - 1);
+    expect(s.timer!.remainingMs).toBe(60_000);
+  });
+
+  it.each(['timed', 'frenzy'] as const)('%s 按所选时长结束', (mode) => {
+    expect(run(new GameSession(mode, 'normal', seeded(4), 90))).toBeCloseTo(90_000 + RULES.finaleMs, -2);
+  });
+});

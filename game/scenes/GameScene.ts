@@ -58,7 +58,7 @@ export class GameScene extends BaseScene {
     this.setup();
     this.mode = data.mode;
     const { settings, storage, input, gesture } = this.services;
-    this.session = new GameSession(this.mode, settings.difficulty);
+    this.session = new GameSession(this.mode, settings.difficulty, Math.random, settings[MODES[this.mode].durationKey]);
     this.sprites = new Map();
     this.shadows = new Map();
     this.halos = new Map();
@@ -82,7 +82,7 @@ export class GameScene extends BaseScene {
     this.scoreText = this.title(56, 126, '0', 92, '#ffffff').setOrigin(0, 0.5).setDepth(60);
     this.text(60, 200, `最高 ${storage.stats(this.group).bestScore}`, 30, { color: '#ffe9a8' }).setOrigin(0, 0.5).setDepth(60);
     this.timerText = this.session.timer
-      ? this.title(GAME_WIDTH - 60, 100, '', 100, '#ffffff').setOrigin(1, 0.5).setDepth(60)
+      ? this.title(GAME_WIDTH - 60, this.session.lives ? 190 : 100, '', 100, '#ffffff').setOrigin(1, 0.5).setDepth(60)
       : null;
     this.hearts = Array.from({ length: this.session.lives?.max ?? 0 }, (_, i) =>
       this.image(GAME_WIDTH - 80 - i * 74, 80, 'heart').setDepth(60),
@@ -283,7 +283,7 @@ export class GameScene extends BaseScene {
         case 'bomb':
           this.dropSprite(e.target);
           this.effects.explode(e.target.x, e.target.y);
-          this.floatText(e.target.x, e.target.y, this.session.timer ? `砰！-${RULES.bombPenaltyMs / 1000} 秒` : '砰！', '#ff6b5e');
+          this.floatText(e.target.x, e.target.y, this.session.lives ? '砰！' : `砰！-${RULES.bombPenaltyMs / 1000} 秒`, '#ff6b5e');
           this.refreshHearts();
           audio.bomb();
           break;
@@ -297,7 +297,7 @@ export class GameScene extends BaseScene {
           this.phase = 'over';
           this.overMs = 0;
           this.burstGiant();
-          this.bigText.setText(this.session.timer ? '时间到！' : '游戏结束').setFontSize(200).setScale(0.6);
+          this.bigText.setText(this.session.timer?.expired ? '时间到！' : '游戏结束').setFontSize(200).setScale(0.6);
           this.tweens.add({ targets: this.bigText, scale: 1, duration: 420, ease: 'Back.easeOut' });
           audio.over();
           this.services.music.duck(true);

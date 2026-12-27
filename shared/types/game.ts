@@ -15,6 +15,10 @@ export interface Settings {
   music: MusicChoice;
   background: BackgroundChoice;
   difficulty: Difficulty;
+  /** 各模式一局的时长，秒；经典模式的 0 表示不限时。 */
+  classicSeconds: number;
+  timedSeconds: number;
+  frenzySeconds: number;
   sensitivity: Sensitivity;
   /** 画面左右镜像。正常情况下应开启：玩家向左挥，光标也向左。 */
   mirror: boolean;

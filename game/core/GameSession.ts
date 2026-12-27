@@ -1,4 +1,4 @@
-import { DIFFICULTIES, GAME_HEIGHT, GAME_WIDTH, GIANT, MODES, RULES, SPECIALS, type SpecialKey } from '../../shared/config/game';
+import { DEFAULT_SETTINGS, DIFFICULTIES, GAME_HEIGHT, GAME_WIDTH, GIANT, MODES, RULES, SPECIALS, type SpecialKey } from '../../shared/config/game';
 import { GESTURE } from '../../shared/config/gesture';
 import type { Difficulty, GameMode, GameResult, PlayerCount } from '../../shared/types/game';
 import type { SlashSegment } from '../../shared/types/motion';
@@ -40,7 +40,7 @@ const GIANT_Y = GAME_HEIGHT * 0.52;
 export class GameSession {
   readonly targets: Target[] = [];
   readonly score = new ScoreManager();
-  /** 靠生命结束的模式才有。 */
+  /** 扣心的模式才有。 */
   readonly lives: LifeManager | null;
   /** 限时的模式才有。 */
   readonly timer: GameTimer | null;
@@ -70,11 +70,12 @@ export class GameSession {
     readonly mode: GameMode,
     readonly difficulty: Difficulty,
     private readonly random: () => number = Math.random,
+    /** 一局时长（秒），0 为不限时；不传时用默认设置。 */
+    seconds: number = DEFAULT_SETTINGS[MODES[mode].durationKey],
   ) {
     const spec = DIFFICULTIES[difficulty];
-    const { durationMs } = MODES[mode];
-    this.lives = durationMs === null ? new LifeManager(spec.lives) : null;
-    this.timer = durationMs === null ? null : new GameTimer(durationMs);
+    this.lives = MODES[mode].hasLives ? new LifeManager(spec.lives) : null;
+    this.timer = seconds > 0 ? new GameTimer(seconds * 1000) : null;
     this.spawner = new Spawner(spec, MODES[mode], random);
   }
 
@@ -161,7 +162,7 @@ export class GameSession {
           this.immuneUntil = this.elapsedMs + RULES.bombImmunityMs;
           this.score.breakCombo();
           this.lives?.lose();
-          this.timer?.add(-RULES.bombPenaltyMs);
+          if (!this.lives) this.timer?.add(-RULES.bombPenaltyMs);
           events.push({ type: 'bomb', target: t });
           if (this.checkOver(events)) break;
         }
@@ -258,8 +259,10 @@ export class GameSession {
   }
 
   private checkOver(events: GameEvent[]): boolean {
-    if (this.timer?.expired && !this.giant) this.startFinale(events);
-    if (!this.lives?.empty && !(this.giant && this.elapsedMs >= this.finaleEndsAt)) return false;
+    const { finale } = MODES[this.mode];
+    if (finale && this.timer?.expired && !this.giant) this.startFinale(events);
+    const timeUp = finale ? this.giant !== null && this.elapsedMs >= this.finaleEndsAt : this.timer?.expired;
+    if (!this.lives?.empty && !timeUp) return false;
     this.over = true;
     events.push({ type: 'over' });
     return true;

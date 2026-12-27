@@ -1,5 +1,5 @@
 import { BLADES } from '../../shared/config/blades';
-import { DEFAULT_SETTINGS } from '../../shared/config/game';
+import { DEFAULT_SETTINGS, MODES } from '../../shared/config/game';
 import { BACKGROUNDS } from '../../shared/config/themes';
 import type { NativeApi, Storage } from '../../shared/interfaces/platform';
 import type { GameResult, GameStats, ResultGroup, Settings } from '../../shared/types/game';
@@ -68,6 +68,9 @@ const ALLOWED: { [K in keyof Settings]: readonly Settings[K][] } = {
   music: ['mix', 'sport', 'kungfu', 'custom', 'off'],
   background: [...BACKGROUNDS.map((b) => b.key), 'random'],
   difficulty: ['easy', 'normal', 'hard'],
+  classicSeconds: MODES.classic.durations,
+  timedSeconds: MODES.timed.durations,
+  frenzySeconds: MODES.frenzy.durations,
   sensitivity: ['low', 'medium', 'high'],
   mirror: [true, false],
   rotation: [0, 90, 180, 270],

@@ -8,6 +8,9 @@ export const DEFAULT_SETTINGS: Settings = {
   music: 'mix',
   background: 'dojo',
   difficulty: 'normal',
+  classicSeconds: 0,
+  timedSeconds: 60,
+  frenzySeconds: 45,
   sensitivity: 'medium',
   mirror: true,
   rotation: 0,
@@ -73,8 +76,13 @@ export const BOMB_RADIUS = Math.round(74 * BOMB_SCALE);
 export interface ModeSpec {
   label: string;
   summary: string;
-  /** 倒计时长度；null 表示不限时，靠生命结束。 */
-  durationMs: number | null;
+  /** 是否扣心（漏水果、切炸弹）；不扣心的模式切炸弹减时间。 */
+  hasLives: boolean;
+  /** 时长保存在哪个设置项，可选哪些秒数。 */
+  durationKey: 'classicSeconds' | 'timedSeconds' | 'frenzySeconds';
+  durations: readonly number[];
+  /** 时间到以后是否出巨型水果。 */
+  finale: boolean;
   /** 相对难度设定的调整：两波间隔的倍数、每波增加的水果数、炸弹概率的倍数；每波带一个特殊水果的概率。 */
   intervalScale: number;
   extraPerWave: number;
@@ -87,7 +95,10 @@ export const MODES: Record<GameMode, ModeSpec> = {
   classic: {
     label: '经典模式',
     summary: '漏水果、切炸弹都会扣心\n心用完就结束',
-    durationMs: null,
+    hasLives: true,
+    durationKey: 'classicSeconds',
+    durations: [0, 60, 120, 180, 300],
+    finale: false,
     intervalScale: 1,
     extraPerWave: 0,
     bombScale: 1,
@@ -96,8 +107,11 @@ export const MODES: Record<GameMode, ModeSpec> = {
   },
   timed: {
     label: '限时挑战',
-    summary: '60 秒内拿最高分\n特殊水果有惊喜，炸弹减时间',
-    durationMs: 60_000,
+    summary: '限定时间内拿最高分\n特殊水果有惊喜，炸弹减时间',
+    hasLives: false,
+    durationKey: 'timedSeconds',
+    durations: [30, 60, 90, 120, 180],
+    finale: true,
     intervalScale: 0.75,
     extraPerWave: 1,
     bombScale: 1,
@@ -106,8 +120,11 @@ export const MODES: Record<GameMode, ModeSpec> = {
   },
   frenzy: {
     label: '水果狂欢',
-    summary: '45 秒水果雨，没有炸弹\n一刀多切有额外奖励',
-    durationMs: 45_000,
+    summary: '满屏水果雨，没有炸弹\n一刀多切有额外奖励',
+    hasLives: false,
+    durationKey: 'frenzySeconds',
+    durations: [30, 45, 60, 90, 120],
+    finale: true,
     intervalScale: 0.42,
     extraPerWave: 3,
     bombScale: 0,
@@ -115,6 +132,9 @@ export const MODES: Record<GameMode, ModeSpec> = {
     specials: ['golden', 'freeze', 'double'],
   },
 };
+
+export const durationLabel = (seconds: number): string =>
+  seconds === 0 ? '不限时' : seconds < 120 ? `${seconds} 秒` : `${seconds / 60} 分钟`;
 
 export interface DifficultySpec {
   label: string;
