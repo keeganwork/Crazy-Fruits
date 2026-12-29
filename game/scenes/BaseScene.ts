@@ -22,6 +22,8 @@ export abstract class BaseScene extends Phaser.Scene {
   protected focused: Button | null = null;
   /** 本页面放哪种音乐。 */
   protected readonly mood: 'menu' | 'game' = 'menu';
+  /** 已经在放这种音乐时接着放；默认只有菜单页这样。 */
+  protected keepMusic: boolean | undefined;
   protected backdrop!: Backdrop;
   protected effects!: SliceEffects;
   private readonly dwell = new DwellSelector<Button>();
@@ -43,7 +45,7 @@ export abstract class BaseScene extends Phaser.Scene {
     this.cameras.main.fadeIn(200, 20, 8, 3);
     this.backdrop = new Backdrop(this, this.services.background, this.renderScale);
     this.effects = new SliceEffects(this, this.renderScale);
-    this.services.music.play(this.mood);
+    this.services.music.play(this.mood, this.keepMusic);
     const unlisten = this.services.keys.listen((key) => this.onKey(key));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       unlisten();

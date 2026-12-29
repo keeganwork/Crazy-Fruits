@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession, type GameEvent, type Target } from '../game/core/GameSession';
 import { segmentDistance } from '../game/collision/geometry';
-import { DIFFICULTIES, GAME_HEIGHT, GAME_WIDTH, RULES } from '../shared/config/game';
+import { CONTINENTS, DIFFICULTIES, ENDEMICS, FRUITS, GAME_HEIGHT, GAME_WIDTH, RULES } from '../shared/config/game';
 import type { Difficulty, GameMode } from '../shared/types/game';
 import type { SlashSegment } from '../shared/types/motion';
 import { seeded } from './helpers';
@@ -12,7 +12,7 @@ const cut = (x: number, y: number): SlashSegment => ({
 const place = (s: GameSession, over: Partial<Target>): Target => {
   const t: Target = {
     id: 1000 + s.targets.length, kind: 'fruit', type: 'apple', radius: 80, points: 10,
-    x: 900, y: 500, vx: 0, vy: 0, spin: 0, rotation: 0, sliced: false, ...over,
+    x: 900, y: 500, vx: 0, vy: 0, spin: 0, rotation: 0, sliced: false, scale: 1, ...over,
   };
   s.targets.push(t);
   return t;
@@ -132,6 +132,94 @@ describe('经典模式规则', () => {
     }
     expect(s.over).toBe(true);
     expect(s.result(123, 2)).toMatchObject({ mode: 'classic', players: 2, score: 0, playedAt: 123 });
+  });
+});
+
+describe('大洲特有水果', () => {
+  const run = (s: GameSession, ms: number) => {
+    for (let t = 0; t < ms; t += 10) s.update(10);
+  };
+
+  it('每个大洲都有普通水果和一种特有水果', () => {
+    for (const c of Object.keys(CONTINENTS)) {
+      expect(FRUITS.filter((f) => f.continent === c).length).toBeGreaterThanOrEqual(3);
+      expect(Object.values(ENDEMICS).filter((f) => f.continent === c)).toHaveLength(1);
+    }
+  });
+
+  it.each(Object.keys(ENDEMICS))('切中 %s，水果变大 2 倍，5 秒后恢复；炸弹不变', (type) => {
+    const s = game('classic', 'normal');
+    s.lives!.lives = 99;
+    place(s, { type });
+    expect(types(s.slash([cut(900, 500)]))).toEqual(['slice', 'grow']);
+    expect(s.growRemainingMs).toBe(5000);
+    const still = place(s, { vy: -900, y: 1000 });
+    const bomb = place(s, { kind: 'bomb', type: 'bomb', vy: -900, y: 1000 });
+    run(s, 300);
+    expect(still.scale).toBe(2);
+    expect(bomb.scale).toBe(1);
+    run(s, 4600);
+    const late = place(s, { vy: -2000, y: 1000 });
+    run(s, 50);
+    expect(late.scale).toBe(2);
+    run(s, 400);
+    expect(s.growRemainingMs).toBe(0);
+    expect(late.scale).toBe(1);
+  });
+
+  it('变大期间再切中，剩余时间直接加 5 秒，可以一直累加', () => {
+    const s = game('classic', 'normal');
+    s.lives!.lives = 99;
+    place(s, { type: 'durian' });
+    s.slash([cut(900, 500)]);
+    run(s, 2000);
+    place(s, { type: 'cacao' });
+    expect(s.slash([cut(900, 500)]).find((e) => e.type === 'grow')).toMatchObject({ extended: true });
+    expect(s.growRemainingMs).toBeCloseTo(8000);
+    place(s, { type: 'kiwano' });
+    s.slash([cut(900, 500)]);
+    expect(s.growRemainingMs).toBeCloseTo(13_000);
+  });
+
+  it('普通水果和其他特殊水果不会让水果变大', () => {
+    const s = game('timed', 'normal');
+    for (const type of ['apple', 'golden', 'freeze', 'storm', 'double']) place(s, { type });
+    s.slash([cut(900, 500)]);
+    expect(s.growRemainingMs).toBe(0);
+  });
+
+  it('变大后更容易切到', () => {
+    const s = game('classic', 'normal');
+    place(s, { y: 660 });
+    expect(s.slash([cut(900, 500)])).toEqual([]);
+    s.targets[0].scale = 2;
+    expect(types(s.slash([cut(900, 500)]))).toEqual(['slice']);
+  });
+
+  it.each(['classic', 'timed', 'frenzy'] as const)('%s：五种都会出现；一直变大时，水果仍从画面外飞入，中心能进到画面里', (mode) => {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 12; seed++) {
+      const s = new GameSession(mode, 'normal', seeded(seed));
+      const top = new Map<number, number>();
+      for (let ms = 0; ms < 40_000; ms += 16) {
+        if (s.lives) s.lives.lives = 99;
+        if (s.growRemainingMs < 1000 && s.targets.length === 0) {
+          place(s, { id: -1, type: 'durian' });
+          s.slash([cut(900, 500)]);
+        }
+        for (const e of s.update(16)) {
+          if (e.type !== 'spawn' || e.target.kind !== 'fruit') continue;
+          const t = e.target;
+          expect([t.x, t.y, t.vx, t.vy].every(Number.isFinite)).toBe(true);
+          expect(t.x < 0 || t.x > GAME_WIDTH || t.y > GAME_HEIGHT).toBe(true);
+          if (t.type in ENDEMICS) seen.add(t.type);
+        }
+        for (const t of s.targets) if (t.kind === 'fruit' && t.id > 0) top.set(t.id, Math.min(top.get(t.id) ?? Infinity, t.y));
+      }
+      const gone = [...top].filter(([id]) => !s.targets.some((t) => t.id === id)).map(([, y]) => y);
+      expect(Math.max(...gone)).toBeLessThan(760);
+    }
+    expect([...seen].sort()).toEqual(Object.keys(ENDEMICS).sort());
   });
 });
 

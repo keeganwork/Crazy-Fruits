@@ -121,7 +121,7 @@ class AppFlowTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             waitFor(scenario, "window.__game && __game.scene.isActive('Menu')")
             evaluate(scenario, "window.__audio = {}")
-            val formats = listOf("mp3", "m4a", "aac", "ogg", "opus", "wav", "flac")
+            val formats = listOf("mp3", "mp4", "m4a", "aac", "ogg", "opus", "wav", "flac", "webm")
             for (format in formats) {
                 val data = Base64.encodeToString(samples.open("audio/t.$format").use { it.readBytes() }, Base64.NO_WRAP)
                 evaluate(

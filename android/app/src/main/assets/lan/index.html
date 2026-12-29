@@ -73,7 +73,9 @@ const SETTINGS = [
   ['classicSeconds', '经典模式时长', { 0: '不限时', 60: '60 秒', 120: '2 分钟', 180: '3 分钟', 300: '5 分钟' }],
   ['timedSeconds', '限时挑战时长', { 30: '30 秒', 60: '60 秒', 90: '90 秒', 120: '2 分钟', 180: '3 分钟' }],
   ['frenzySeconds', '水果狂欢时长', { 30: '30 秒', 45: '45 秒', 60: '60 秒', 90: '90 秒', 120: '2 分钟' }],
-  ['music', '背景音乐', { mix: '全部随机', sport: '动感', kungfu: '功夫', custom: '我的音乐', off: '关' }],
+  ['music', '背景音乐', { mix: '全部随机', sport: '动感', kungfu: '功夫', custom: '我的音乐', off: '关',
+    'track:fruit-market': '水果市集', 'track:juice-rush': '果汁冲刺', 'track:full-heat': '热力全开', 'track:field-sprint': '极速闪切',
+    'track:mountain-gate': '山门晨练', 'track:drunken-step': '醉步', 'track:arena-showdown': '擂台争锋' }],
   ['background', '背景', { dojo: '木板道场', bamboo: '竹林晨光', ink: '水墨山河', beach: '夏日海滩', canyon: '大峡谷日落', neon: '霓虹都市', random: '每次随机' }],
   ['sound', '音效', { true: '开', false: '关' }],
   ['mirror', '左右镜像', { true: '开', false: '关' }],
@@ -129,7 +131,10 @@ function drawSettings(current) {
     label.className = 'row';
     const select = document.createElement('select');
     select.append(...Object.entries(choices).map(([v, text]) => Object.assign(el('option', text), { value: v })));
-    select.value = String(current[key] ?? DEFAULTS[key]);
+    const value = String(current[key] ?? DEFAULTS[key]);
+    // 电视上固定了一首自己添加的音乐，手机这边不知道曲名列表，单独补一项。
+    if (!(value in choices)) select.append(Object.assign(el('option', value.replace(/^.*[/:]|\.\w+$/g, '')), { value }));
+    select.value = value;
     select.onchange = () => attempt(async () => {
       const value = select.value === 'true' ? true : select.value === 'false' ? false : select.value;
       await api('PUT', '/api/settings', { [key]: value });

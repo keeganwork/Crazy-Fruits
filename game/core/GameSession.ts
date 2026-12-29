@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, DIFFICULTIES, GAME_HEIGHT, GAME_WIDTH, GIANT, MODES, RULES, SPECIALS, type SpecialKey } from '../../shared/config/game';
+import { DEFAULT_SETTINGS, DIFFICULTIES, ENDEMICS, GAME_HEIGHT, GAME_WIDTH, GIANT, MODES, RULES, SPECIALS, type EndemicKey, type SpecialKey } from '../../shared/config/game';
 import { GESTURE } from '../../shared/config/gesture';
 import type { Difficulty, GameMode, GameResult, PlayerCount } from '../../shared/types/game';
 import type { SlashSegment } from '../../shared/types/motion';
@@ -13,6 +13,8 @@ export interface Target extends SpawnSpec {
   rotation: number;
   /** 已切中的目标不再参与碰撞，保证不会重复计分。 */
   sliced: boolean;
+  /** 当前的放大倍数；实际半径是 radius × scale。 */
+  scale: number;
 }
 
 export type GameEvent =
@@ -20,6 +22,8 @@ export type GameEvent =
   | { type: 'slice'; target: Target; angle: number; gained: number; combo: number; critical: boolean }
   /** 特殊水果生效。 */
   | { type: 'special'; target: Target; special: SpecialKey }
+  /** 切中大洲特有水果，水果全部变大；extended 表示已经在变大，时长又加了一段。 */
+  | { type: 'grow'; target: Target; endemic: EndemicKey; extended: boolean }
   /** 得分够了，补一颗心。 */
   | { type: 'life' }
   /** 时间到，巨型水果出场；之后每切中一刀一个 giant。 */
@@ -53,6 +57,9 @@ export class GameSession {
   private worldMs = 0;
   private freezeUntil = 0;
   private doubleUntil = 0;
+  private growUntil = 0;
+  /** 水果当前的放大倍数，在 1 和 growScale 之间平滑过渡。 */
+  private growth = 1;
   private stormUntil = 0;
   private nextStormAt = 0;
   private nextLifeAt: number = RULES.lifeEvery;
@@ -91,6 +98,7 @@ export class GameSession {
     this.timer?.add(-worldMs);
     if (this.checkOver(events)) return events;
     this.sweep();
+    this.grow(dtMs);
 
     for (const t of this.targets) {
       if (t.kind === 'giant') {
@@ -106,7 +114,7 @@ export class GameSession {
     }
     for (let i = this.targets.length - 1; i >= 0; i--) {
       const t = this.targets[i];
-      if (t.kind === 'giant' || t.vy <= 0 || t.y <= GAME_HEIGHT + t.radius) continue;
+      if (t.kind === 'giant' || t.vy <= 0 || t.y <= GAME_HEIGHT + t.radius * t.scale) continue;
       this.targets.splice(i, 1);
       // 限时的模式里漏掉水果不惩罚，也不提示。
       if (t.kind === 'bomb' || !this.lives) continue;
@@ -116,10 +124,10 @@ export class GameSession {
       if (this.checkOver(events)) return events;
     }
     if (this.giant) return events;
-    for (const spec of this.spawner.update(this.worldMs)) this.spawn(spec, events);
+    for (const spec of this.spawner.update(this.worldMs, this.spawnScale)) this.spawn(spec, events);
     if (this.elapsedMs < this.stormUntil && this.elapsedMs >= this.nextStormAt) {
       this.nextStormAt = this.elapsedMs + RULES.stormIntervalMs;
-      this.spawn(this.spawner.extra(), events);
+      this.spawn(this.spawner.extra(this.spawnScale), events);
     }
     return events;
   }
@@ -132,8 +140,24 @@ export class GameSession {
     return this.elapsedMs < this.doubleUntil;
   }
 
+  /** 水果变大还剩多久，毫秒；没有变大时为 0。暂停时不走。 */
+  get growRemainingMs(): number {
+    return Math.max(0, this.growUntil - this.elapsedMs);
+  }
+
+  private get spawnScale(): number {
+    return this.growRemainingMs > 0 ? RULES.growScale : 1;
+  }
+
+  private grow(dtMs: number): void {
+    const step = ((RULES.growScale - 1) * dtMs) / RULES.growEaseMs;
+    const to = this.spawnScale;
+    this.growth = to > this.growth ? Math.min(to, this.growth + step) : Math.max(to, this.growth - step);
+    for (const t of this.targets) if (t.kind === 'fruit') t.scale = this.growth;
+  }
+
   private spawn(spec: SpawnSpec, events: GameEvent[]): Target {
-    const target: Target = { ...spec, id: this.nextId++, rotation: 0, sliced: false };
+    const target: Target = { ...spec, id: this.nextId++, rotation: 0, sliced: false, scale: spec.kind === 'fruit' ? this.growth : 1 };
     this.targets.push(target);
     events.push({ type: 'spawn', target });
     return target;
@@ -154,6 +178,11 @@ export class GameSession {
           this.credit(s, gained);
           events.push({ type: 'slice', target: t, angle, gained, combo: this.score.combo, critical });
           if (t.type in SPECIALS) this.activate(t, t.type as SpecialKey, events);
+          if (t.type in ENDEMICS) {
+            const extended = this.growRemainingMs > 0;
+            this.growUntil = Math.max(this.growUntil, this.elapsedMs) + RULES.growMs;
+            events.push({ type: 'grow', target: t, endemic: t.type as EndemicKey, extended });
+          }
           this.countMulti(s, t, events);
           this.checkLife(events);
         } else if (this.elapsedMs >= this.immuneUntil) {
@@ -227,6 +256,7 @@ export class GameSession {
   private startFinale(events: GameEvent[]): void {
     this.finaleEndsAt = this.elapsedMs + RULES.finaleMs;
     this.freezeUntil = 0;
+    this.growUntil = 0;
     // 炸弹退场，最后几秒放心切。
     for (const t of this.targets) if (t.kind === 'bomb') t.sliced = true;
     this.giant = this.spawn(
@@ -255,7 +285,7 @@ export class GameSession {
     if (t.kind === 'bomb') return segmentDistance(s.from, s.to, t, t) <= t.radius * BOMB_HIT_RATIO;
     const back = Math.min(s.durationMs, MAX_REWIND_MS) / 1000;
     const past = { x: t.x - t.vx * back, y: t.y - t.vy * back + 0.5 * RULES.gravity * back * back };
-    return segmentDistance(s.from, s.to, past, t) <= t.radius + GESTURE.bladeWidth / 2;
+    return segmentDistance(s.from, s.to, past, t) <= t.radius * t.scale + GESTURE.bladeWidth / 2;
   }
 
   private checkOver(events: GameEvent[]): boolean {

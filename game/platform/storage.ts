@@ -1,7 +1,8 @@
 import { BLADES } from '../../shared/config/blades';
 import { DEFAULT_SETTINGS, MODES } from '../../shared/config/game';
-import { BACKGROUNDS } from '../../shared/config/themes';
+import { BACKGROUNDS, single, TRACKS } from '../../shared/config/themes';
 import type { NativeApi, Storage } from '../../shared/interfaces/platform';
+import { CUSTOM_TRACKS } from '../assets/files';
 import type { GameResult, GameStats, ResultGroup, Settings } from '../../shared/types/game';
 
 const SETTINGS_KEY = 'crazy-fruits.settings';
@@ -65,7 +66,7 @@ const byScore = (a: GameResult, b: GameResult) => b.score - a.score || b.playedA
 
 const ALLOWED: { [K in keyof Settings]: readonly Settings[K][] } = {
   sound: [true, false],
-  music: ['mix', 'sport', 'kungfu', 'custom', 'off'],
+  music: ['mix', 'sport', 'kungfu', 'custom', 'off', ...[...TRACKS, ...CUSTOM_TRACKS].map((t) => single(t.key))],
   background: [...BACKGROUNDS.map((b) => b.key), 'random'],
   difficulty: ['easy', 'normal', 'hard'],
   classicSeconds: MODES.classic.durations,

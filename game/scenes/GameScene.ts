@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ACHIEVEMENTS, isDone, readProgress } from '../../shared/config/achievements';
-import { GAME_HEIGHT, GAME_WIDTH, MODES, RULES, SPECIALS } from '../../shared/config/game';
+import { CONTINENTS, ENDEMICS, GAME_HEIGHT, GAME_WIDTH, MODES, RULES, SPECIALS } from '../../shared/config/game';
 import type { GameMode, ResultGroup } from '../../shared/types/game';
 import { HANDS, type HandId } from '../../shared/types/motion';
 import { GameSession, type GameEvent, type Target } from '../core/GameSession';
@@ -20,7 +20,8 @@ const COUNTDOWN_STEP_MS = 700;
 const LOST_MS = 1500;
 const MAX_STEP_MS = 50;
 const OVER_HOLD_MS = 1500;
-const SPECIAL_KEYS: ReadonlySet<string> = new Set(Object.keys(SPECIALS));
+const SPECIAL_KEYS: ReadonlySet<string> = new Set([...Object.keys(SPECIALS), ...Object.keys(ENDEMICS)]);
+const GROW_BAR = { width: 600, height: 20, y: GAME_HEIGHT - 105 };
 
 export class GameScene extends BaseScene {
   protected override readonly mood = 'game';
@@ -37,6 +38,11 @@ export class GameScene extends BaseScene {
   private shadow!: PlayerShadow;
   private effectText!: Phaser.GameObjects.Text;
   private versusText: Phaser.GameObjects.Text | null = null;
+  /** 水果变大的倒计时：文字和进度条。 */
+  private growText!: Phaser.GameObjects.Text;
+  private growBar!: Phaser.GameObjects.Graphics;
+  /** 进度条满格对应的时长：最近一次切中时的剩余时间。 */
+  private growFullMs = 1;
   private frost!: Phaser.GameObjects.Rectangle;
   private debug: DebugOverlay | null = null;
   private scoreText!: Phaser.GameObjects.Text;
@@ -96,6 +102,8 @@ export class GameScene extends BaseScene {
     const status = (x: number) => this.text(x, GAME_HEIGHT - 50, '', 32).setOrigin(0, 0.5).setDepth(60);
     this.handText = gesture.players.map((_, i) => ({ left: status(60 + i * 560), right: status(310 + i * 560) }));
     this.effectText = this.title(CENTER_X, 215, '', 46, '#b9f1ff').setDepth(60);
+    this.growText = this.title(CENTER_X, GROW_BAR.y - 58, '', 76, '#ffd23c').setDepth(60);
+    this.growBar = this.add.graphics().setDepth(60);
     this.versusText = gesture.count === 2 ? this.text(CENTER_X, 40, '', 36, { fontStyle: 'bold' }).setDepth(60) : null;
     this.frost = this.add.rectangle(CENTER_X, CENTER_Y, GAME_WIDTH, GAME_HEIGHT, 0x7fd8ff, 0.16).setDepth(2).setVisible(false);
     this.shadow = new PlayerShadow(this, this.services);
@@ -199,11 +207,12 @@ export class GameScene extends BaseScene {
     ];
     const items: [string, () => void][] = [
       ['继续游戏', () => this.resumePlay()],
+      ...(this.services.settings.music === 'off' ? [] : [['换音乐', () => this.services.music.next()] as [string, () => void]]),
       ['重新开始', () => this.scene.restart({ mode: this.mode })],
       ['返回首页', () => this.scene.start('Menu')],
     ];
     items.forEach(([label, onPress], i) =>
-      this.button({ x: CENTER_X + (i - 1) * 420, y: 640, width: 380, primary: i === 0, label, onPress }),
+      this.button({ x: CENTER_X + (i - (items.length - 1) / 2) * 420, y: 640, width: 380, primary: i === 0, label, onPress }),
     );
   }
 
@@ -266,6 +275,15 @@ export class GameScene extends BaseScene {
           if (e.special === 'freeze') audio.freeze();
           else audio.bonus();
           break;
+        case 'grow': {
+          const { name, continent, juice } = ENDEMICS[e.endemic];
+          this.growFullMs = this.session.growRemainingMs;
+          this.announce(e.extended ? `${name}！+${RULES.growMs / 1000} 秒` : `水果变大 ${RULES.growScale} 倍！`);
+          this.floatText(e.target.x, e.target.y + 70, `${CONTINENTS[continent]}特有 · ${name}`, '#ffd23c', 64);
+          this.effects.burst(e.target.x, e.target.y, juice, 50);
+          audio.fanfare();
+          break;
+        }
         case 'life':
           this.refreshHearts();
           this.announce('补一颗心！');
@@ -318,10 +336,13 @@ export class GameScene extends BaseScene {
   private moveSprites(now: number): void {
     const unit = 1 / this.renderScale;
     for (const t of this.session.targets) {
-      this.sprites.get(t.id)?.setPosition(t.x, t.y).setRotation(t.rotation);
-      this.shadows.get(t.id)?.setPosition(t.x + 34, t.y + 46).setScale((unit * t.radius * 2.5) / 256);
+      const sprite = this.sprites.get(t.id)?.setPosition(t.x, t.y).setRotation(t.rotation);
+      // 巨型水果的大小由切中时的动画控制。
+      if (t.kind === 'fruit') sprite?.setScale(unit * t.scale);
+      const radius = t.radius * t.scale;
+      this.shadows.get(t.id)?.setPosition(t.x + 34, t.y + 46).setScale((unit * radius * 2.5) / 256);
       const pulse = 0.5 + 0.5 * Math.sin(now / (t.kind === 'bomb' ? 75 : 190));
-      this.halos.get(t.id)?.setPosition(t.x, t.y).setScale((unit * t.radius * (3.6 + pulse * 0.5)) / 256).setAlpha(0.45 + pulse * 0.35);
+      this.halos.get(t.id)?.setPosition(t.x, t.y).setScale((unit * radius * (3.6 + pulse * 0.5)) / 256).setAlpha(0.45 + pulse * 0.35);
       if (t.kind === 'bomb' && this.phase === 'playing') {
         // 引信头在炸弹贴图正上方。
         const r = t.radius * 1.21;
@@ -339,8 +360,8 @@ export class GameScene extends BaseScene {
 
   private showSlice(t: Target, angle: number, gained: number | null): void {
     this.dropSprite(t);
-    this.effects.slice({ ...t, key: t.type }, angle, t.kind === 'giant');
-    if (gained !== null) this.floatText(t.x, t.y - t.radius / 2, `+${gained}`, '#ffffff');
+    this.effects.slice({ ...t, key: t.type, radius: t.radius * t.scale }, angle, t.kind === 'giant');
+    if (gained !== null) this.floatText(t.x, t.y - (t.radius * t.scale) / 2, `+${gained}`, '#ffffff');
   }
 
   private floatText(x: number, y: number, content: string, color: string, size = 58): Phaser.GameObjects.Text {
@@ -400,10 +421,25 @@ export class GameScene extends BaseScene {
     const label = [session.frozen ? '冰冻中' : '', session.doubled ? '得分 ×2' : ''].filter(Boolean).join('　');
     if (this.effectText.text !== label) this.effectText.setText(label);
     this.frost.setVisible(session.frozen);
+    this.refreshGrow();
     if (!this.versusText) return;
     const [a, b] = session.playerScores;
     const versus = `左边 ${a}　:　${b} 右边`;
     if (this.versusText.text !== versus) this.versusText.setText(versus);
+  }
+
+  private refreshGrow(): void {
+    const left = this.session.growRemainingMs;
+    const label = left > 0 ? `水果变大 ×${RULES.growScale}　${(Math.ceil(left / 100) / 10).toFixed(1)} 秒` : '';
+    if (this.growText.text === label) return;
+    this.growText.setText(label);
+    this.growBar.clear();
+    if (left <= 0) return;
+    const { width, height, y } = GROW_BAR;
+    const x = CENTER_X - width / 2;
+    this.growBar.fillStyle(0x2a1003, 0.75).fillRoundedRect(x - 4, y - 4, width + 8, height + 8, height / 2 + 4);
+    const w = Math.max(height, width * Math.min(1, left / this.growFullMs));
+    this.growBar.fillStyle(left < 1500 ? 0xff6b5e : 0xffc42e).fillRoundedRect(x, y, w, height, height / 2);
   }
 
   private refreshCombo(): void {

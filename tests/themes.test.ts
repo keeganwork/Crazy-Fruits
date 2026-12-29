@@ -1,9 +1,9 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FRUITS } from '../shared/config/game';
-import { BACKGROUNDS, customTrack, TRACKS, type TrackSpec } from '../shared/config/themes';
-import { menuTrack, pickTrack } from '../game/managers/MusicPlayer';
+import { ALL_FRUITS } from '../shared/config/game';
+import { AUDIO_FORMATS, BACKGROUNDS, customTrack, single, TRACKS, type TrackSpec } from '../shared/config/themes';
+import { menuTrack, nextTrack, pickTrack } from '../game/managers/MusicPlayer';
 import { sanitizeSettings } from '../game/platform/storage';
 
 const asset = (path: string) => existsSync(resolve(import.meta.dirname, '../game/assets', path));
@@ -24,6 +24,25 @@ describe('选曲', () => {
   it('混合时两种风格都会出现，首页曲不会出现', () => {
     const styles = new Set(Array.from({ length: 20 }, (_, i) => pickTrack('mix', null, () => i / 20)!.style));
     expect([...styles].sort()).toEqual(['kungfu', 'sport']);
+  });
+
+  it('固定一首时只放那首；那首不在了就随机', () => {
+    for (let i = 0; i < 5; i++) expect(pickTrack(single('drunken-step'), 'drunken-step')!.key).toBe('drunken-step');
+    expect(pickTrack(single('custom:没了.mp3'), null)).not.toBeNull();
+    expect(sanitizeSettings({ music: single('drunken-step') }).music).toBe('track:drunken-step');
+    expect(sanitizeSettings({ music: single('custom:没了.mp3') }).music).toBe('mix');
+  });
+
+  it('手动换歌按顺序走遍所选范围', () => {
+    const walk = (choice: Parameters<typeof nextTrack>[0], n: number) => {
+      const seen: string[] = [];
+      for (let i = 0; i < n; i++) seen.push(nextTrack(choice, seen.at(-1) ?? null)!.key);
+      return new Set(seen);
+    };
+    expect(walk('kungfu', 3).size).toBe(3);
+    expect(walk('mix', 6).size).toBe(6);
+    expect(walk(single('juice-rush'), 6).size).toBe(6);
+    expect(nextTrack('off', null)).toBeNull();
   });
 
   it('关闭音乐时不选曲', () => {
@@ -51,6 +70,14 @@ describe('自己添加的音乐', () => {
   });
 });
 
+describe('音频格式', () => {
+  it('打包时的匹配规则和格式清单一致', () => {
+    const source = readFileSync(resolve(import.meta.dirname, '../game/assets/files.ts'), 'utf8');
+    const listed = source.match(/\*\.\{([^}]+)\}/)![1].split(',');
+    expect(listed.sort()).toEqual([...AUDIO_FORMATS, ...AUDIO_FORMATS.map((f) => f.toUpperCase())].sort());
+  });
+});
+
 describe('外观设置', () => {
   it('保留合法的音乐和背景，旧版本或损坏的值用默认值', () => {
     expect(sanitizeSettings({ music: 'kungfu', background: 'random' })).toMatchObject({ music: 'kungfu', background: 'random' });
@@ -65,5 +92,5 @@ describe('资源文件齐全', () => {
     expect(asset(`backgrounds/${key}.webp`)).toBe(true);
     expect(asset(`backgrounds/thumbs/${key}.webp`)).toBe(true);
   });
-  it.each(FRUITS.map((f) => f.key))('水果 %s', (key) => expect(asset(`art/${key}.webp`)).toBe(true));
+  it.each(ALL_FRUITS.map((f) => f.key))('水果 %s', (key) => expect(asset(`art/${key}.webp`)).toBe(true));
 });

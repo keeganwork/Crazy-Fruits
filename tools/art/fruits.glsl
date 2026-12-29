@@ -8,7 +8,8 @@ out vec4 outColor;
 
 #define PI 3.14159265
 const int WATERMELON=0,ORANGE=1,APPLE=2,PEACH=3,LEMON=4,KIWI=5,BANANA=6,STRAWBERRY=7,PINEAPPLE=8,COCONUT=9,MANGO=10,PEAR=11,
- BLUEBERRY=12,CRANBERRY=13,GRAPE=14,PAWPAW=15,CHERRY=16,AVOCADO=17,GOLDEN=18,FREEZE=19,STORM=20,DOUBLE=21,GIANT=22,BOMB=23;
+ BLUEBERRY=12,CRANBERRY=13,GRAPE=14,PAWPAW=15,CHERRY=16,AVOCADO=17,GOLDEN=18,FREEZE=19,STORM=20,DOUBLE=21,GIANT=22,BOMB=23,
+ DURIAN=24,LYCHEE=25,MANGOSTEEN=26,REDCURRANT=27,RASPBERRY=28,PLUM=29,KIWANO=30,BAOBAB=31,COFFEE=32,CACAO=33,PASSION=34,PAPAYA=35,FINGERLIME=36,GREENAPPLE=37;
 
 float hash(vec3 p){p=fract(p*.3183099+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
@@ -37,6 +38,9 @@ vec3 grapeC(int i){ // 一串葡萄：上宽下窄
  vec3(-.32,.1,.32),vec3(.26,.1,.38),vec3(-.55,.06,-.06),vec3(.56,.08,-.05),vec3(0,.05,-.25),
  vec3(-.27,-.3,.1),vec3(.25,-.28,.14),vec3(0,-.3,.4),vec3(0,-.36,-.2),vec3(.0,-.68,.08));return g[i];}
 
+vec4 currant(int i){float f=float(i),b=f*2.4,R=.36-.017*f;return vec4(cos(b)*R,.5-f*.088,sin(b)*R,.255-.006*f);} // 红醋栗：沿果梗排成一串
+vec3 coffeeC(int i){return i==0?vec3(-.45,-.06,-.02):i==1?vec3(.45,.03,-.06):vec3(.02,-.16,.46);}
+
 vec2 mapFull(vec3 p){
  vec2 d=vec2(1e3,0);
  if(uPart!=0&&(uKind==CHERRY||uKind==DOUBLE))p.y-=.33; // 樱桃的切面要穿过两颗果子
@@ -44,7 +48,7 @@ vec2 mapFull(vec3 p){
  if(uKind==WATERMELON){d.x=length(p)-.97;}
  else if(uKind==ORANGE){float k=length(p*vec3(1,1.04,1))-.93;k+=.05*exp(-18.*rx*rx)*step(0.,p.y);if(k<.03){vec4 f=fib(n.yxz,700.);k+=.007*smoothstep(.9985,.99985,f.w);}
   d.x=k;d=U(d,vec2(cap(p,vec3(0,.84,0),vec3(.02,.95,0),.07,.05),STEM));vec3 q=p-vec3(.03,.9,.02);q.xy*=rot(.3);q.xz*=rot(.5);d=U(d,vec2(leaf(q,.72,.2),LEAF));}
- else if(uKind==APPLE||uKind==GOLDEN){d.x=appleShape(p);d=U(d,vec2(cap(p,vec3(0,.45,0),vec3(.1,1.1,.03),.035,.05),STEM));
+ else if(uKind==APPLE||uKind==GOLDEN||uKind==GREENAPPLE){d.x=appleShape(p);d=U(d,vec2(cap(p,vec3(0,.45,0),vec3(.1,1.1,.03),.035,.05),STEM));
   vec3 q=p-vec3(.04,.8,.02);q.xy*=rot(.45);q.xz*=rot(.5);d=U(d,vec2(leaf(q,.66,.19),LEAF));}
  else if(uKind==PEACH){vec3 q=p;q.y*=1.02;float k=length(q)-.92;float c=abs(q.x+.12*q.y*q.y-.1);k+=.09*exp(-c*c*90.)*smoothstep(-.3,.3,q.z)*smoothstep(-1.,.3,q.y);
   k+=.14*exp(-14.*rx*rx)*step(0.,p.y);k-=.07*exp(-30.*rx*rx)*step(p.y,0.);d.x=k;d=U(d,vec2(cap(p,vec3(0,.7,0),vec3(.03,.93,0),.05,.05),STEM));
@@ -97,6 +101,37 @@ vec2 mapFull(vec3 p){
    vec3 s=p;s.xz*=rot(b);s-=vec3(rr-.03,y,0);s.xy*=rot(-1.0);d=U(d,vec2(leaf(s,.44,.13)-.01,LEAF));}}
  else if(uKind==GIANT){float b=a;vec3 q=p;q.y*=1.18;float rib=abs(sin(b*5.));float rr=length(q.xz);float k=length(vec2(rr-.36,q.y))-.52;k-=.085*pow(rib,.6)*smoothstep(0.05,.6,rr);d.x=k*.7;
   d=U(d,vec2(cap(p,vec3(0,.3,0),vec3(.02,.62,0),.13,.085),STEM));d=U(d,vec2(cap(p,vec3(.02,.62,0),vec3(.2,.86,.03),.085,.1),STEM));}
+ else if(uKind==DURIAN){vec4 f=fib(n,120.);float d0=acos(min(f.w,1.));d.x=(ell(p,vec3(.74,.82,.74))-.2*max(0.,1.-d0/.175))*.5;
+  d=U(d,vec2(cap(p,vec3(0,.7,0),vec3(.05,1.14,0),.085,.1),STEM));}
+ else if(uKind==LYCHEE){float k=ell(p,vec3(.87,.9,.87));if(k<.1){vec4 f=fib(n,260.);k-=.045*smoothstep(.12,.0,acos(min(f.w,1.)));}d.x=k*.65;
+  d=U(d,vec2(cap(p,vec3(0,.8,0),vec3(.1,1.14,0),.045,.05),STEM));vec3 q=p-vec3(.04,.95,0);q.xy*=rot(.35);q.xz*=rot(.5);d=U(d,vec2(leaf(q,.72,.17),LEAF));}
+ else if(uKind==MANGOSTEEN){d.x=ell(p-vec3(0,-.06,0),vec3(.92,.84,.92))*.9;
+  for(int i=0;i<4;i++){vec3 q=p-vec3(0,.72,0);q.xz*=rot(float(i)*1.571+.5);q.xy*=rot(-.12);d=U(d,vec2(leaf(q,.52,.27)-.02,LEAF));}
+  d=U(d,vec2(cap(p,vec3(0,.7,0),vec3(.03,1.08,0),.08,.1),STEM));}
+ else if(uKind==REDCURRANT){for(int i=0;i<16;i++){vec4 g=currant(i);d=U(d,vec2(length(p-g.xyz)-g.w,SKIN));d=U(d,vec2(length(p-g.xyz-vec3(0,-g.w,0))-.035,DARK));}
+  d=U(d,vec2(cap(p,vec3(0,-.7,0),vec3(.04,1.12,0),.03,.045),STEM));vec3 q=p-vec3(.02,.9,.05);q.xy*=rot(.1);q.xz*=rot(.4);d=U(d,vec2(leaf(q,.76,.32),LEAF));}
+ else if(uKind==RASPBERRY){float y=p.y+.08;float k=ell(vec3(p.x,y,p.z),vec3(.7-.12*smoothstep(.2,-.9,y),.8,.7-.12*smoothstep(.2,-.9,y)));
+  if(k<.3){vec4 f=fib(normalize(vec3(p.x,y,p.z)),84.);k-=.15*sqrt(max(0.,1.-pow(acos(min(f.w,1.))/.215,2.)));}d.x=k*.6;
+  for(int i=0;i<6;i++){vec3 q=p-vec3(0,.76,0);q.xz*=rot(float(i)*1.047+.3);q.xy*=rot(-.2);d=U(d,vec2(leaf(q,.6,.1),LEAF));}
+  d=U(d,vec2(cap(p,vec3(0,.7,0),vec3(.05,1.1,0),.05,.045),LEAF));}
+ else if(uKind==PLUM){float k=ell(p,vec3(.8,.92,.8));float c=abs(p.x+.1*p.y*p.y-.12);k+=.05*exp(-c*c*110.)*smoothstep(-.2,.3,p.z);k+=.1*exp(-30.*rx*rx)*step(0.,p.y);d.x=k*.85;
+  d=U(d,vec2(cap(p,vec3(0,.75,0),vec3(.08,1.15,0),.04,.05),STEM));vec3 q=p-vec3(.04,.92,0);q.xy*=rot(.3);q.xz*=rot(.4);d=U(d,vec2(leaf(q,.7,.18),LEAF));}
+ else if(uKind==KIWANO){vec3 q=p;q.xy*=rot(-.3);vec4 f=fib(normalize(q),42.);float d0=acos(min(f.w,1.));float k=ell(q,vec3(.64,.86,.64));k-=.24*pow(max(0.,1.-d0/.2),1.4)+.03*smoothstep(.34,.1,d0);d.x=k*.42;
+  d=U(d,vec2(cap(q,vec3(0,.8,0),vec3(.02,1.08,0),.07,.085),STEM));}
+ else if(uKind==BAOBAB){vec3 q=p;q.xy*=rot(-.25);float k=ell(q-vec3(0,-.1,0),vec3(.66,.86,.66));k-=.02*fbm(q*4.);k-=.02*cos(atan(q.z,q.x)*6.)*smoothstep(1.,.2,abs(q.y));d.x=k*.85;
+  d=U(d,vec2(cap(q,vec3(0,.7,0),vec3(.0,1.16,0),.06,.05),STEM));}
+ else if(uKind==COFFEE){for(int i=0;i<3;i++){vec3 q=p-coffeeC(i);float k=ell(q,vec3(.42,.5,.42));k+=.05*exp(-60.*dot(q.xz,q.xz))*step(q.y,0.);d=U(d,vec2(k*.9,SKIN));d=U(d,vec2(length(q-vec3(0,-.47,0))-.05,DARK));
+   d=U(d,vec2(cap(p,coffeeC(i)+vec3(0,.45,0),vec3(0,.82,0),.035,.045),STEM));}
+  d=U(d,vec2(cap(p,vec3(0,.8,0),vec3(.02,1.1,0),.05,.06),STEM));vec3 q=p-vec3(0,.84,0);vec3 s=q;q.xy*=rot(.1);q.xz*=rot(.35);d=U(d,vec2(leaf(q,.9,.24),LEAF));s.x=-s.x;s.xy*=rot(.1);s.xz*=rot(.35);d=U(d,vec2(leaf(s,.9,.24),LEAF));}
+ else if(uKind==CACAO){vec3 q=p;q.xy*=rot(-.3);float y=q.y;float w=.56*pow(max(1.-pow(abs(y)/1.02,2.2),.0005),.62);float b=atan(q.z,q.x);
+  float k=(length(q.xz)-w*(1.+.075*abs(sin(b*5.))))*.6;k-=.012*noise(q*13.);k=max(k,abs(y)-1.01);d.x=k*.75;
+  d=U(d,vec2(cap(q,vec3(0,.9,0),vec3(.0,1.16,0),.07,.09),STEM));}
+ else if(uKind==PASSION){d.x=(length(p*vec3(1,.97,1))-.9-.012*noise(p*13.))*.9;d=U(d,vec2(cap(p,vec3(0,.86,0),vec3(.06,1.12,0),.045,.05),STEM));
+  for(int i=0;i<3;i++){vec3 q=p-vec3(0,.9,0);q.xz*=rot(float(i)*2.094+.4);q.xy*=rot(-.1);d=U(d,vec2(leaf(q,.4,.12),LEAF));}}
+ else if(uKind==PAPAYA){vec3 q=p;q.xy*=rot(-.3);float k=length(q-vec3(0,-.3,0))-.62;k=smin(k,ell(q-vec3(0,.4,0),vec3(.38,.5,.38)),.55);k-=.02*cos(atan(q.z,q.x)*5.);d.x=k*.88;
+  d=U(d,vec2(cap(q,vec3(0,.86,0),vec3(0,1.04,0),.09,.075),STEM));}
+ else if(uKind==FINGERLIME){vec3 q=p;q.xy*=rot(-.42);q.x+=.13*q.y*q.y-.05;float k=ell(q,vec3(.47,1.02,.47));k-=.02*noise(q*8.)+.008*noise(q*30.);d.x=k*.8;
+  d=U(d,vec2(cap(q,vec3(0,.98,0),vec3(.0,1.13,0),.05,.06),STEM));d=U(d,vec2(length(q-vec3(0,-1.02,0))-.05,DARK));}
  else if(uKind==BOMB){d.x=length(p)-.9;vec3 q=p;q.xy*=rot(-.35);d=U(d,vec2(max(length(q.xz)-.24,abs(q.y-.95)-.12)-.02,DARK));
   d=U(d,vec2(cap(q,vec3(0,1.,0),vec3(.1,1.17,0),.045,.045),STEM));d=U(d,vec2(cap(q,vec3(.1,1.17,0),vec3(.28,1.2,0),.045,.04),STEM));}
  return d;}
@@ -152,6 +187,21 @@ Mat skin(vec3 p,vec3 n0){
  if(uKind==BOMB){vec3 c=vec3(.018,.02,.03);vec2 q=p.xy-vec2(0.,-.02);q*=rot(PI/4.);float x=min(abs(q.x),abs(q.y));float l=max(abs(q.x),abs(q.y));float w=noise(p*30.)*.012;
   float cross_=smoothstep(.115,.095,x+w)*smoothstep(.52,.5,l+w)*step(0.,p.z);Mat m=M(mix(c,vec3(.95,.03,.02),cross_),mix(.2,.4,cross_),1.,0.);m.emit=vec3(.5,.0,.0)*cross_;
   float band=smoothstep(.045,.03,abs(length(p.xy)-.66))*step(0.,p.z);m.c=mix(m.c,vec3(.95,.03,.02),band);m.emit=mix(m.emit,vec3(.5,0,0),band);return m;}
+ if(uKind==DURIAN){vec4 b=fib(n,120.);float d0=acos(min(b.w,1.));vec3 c=mix(vec3(.62,.6,.13),vec3(.26,.32,.05),smoothstep(.03,.17,d0));c=mix(c,vec3(.5,.33,.1),.7*smoothstep(.05,.0,d0));return M(c*(.85+.3*f),.6,.3,.15);}
+ if(uKind==LYCHEE){vec4 b=fib(n,260.);float d0=acos(min(b.w,1.));vec3 c=mix(vec3(1.,.22,.24),vec3(.62,.02,.08),smoothstep(.02,.13,d0));c=mix(c,vec3(.85,.62,.25),.5*smoothstep(.5,.95,p.y+f*.3));return M(c,.5,.4,.3);}
+ if(uKind==MANGOSTEEN)return M(mix(vec3(.09,.01,.06),vec3(.34,.04,.17),smoothstep(.3,.75,fbm(p*4.)))+vec3(.12,.05,.02)*smoothstep(.62,.75,noise(p*13.)),.3,.65,.15);
+ if(uKind==REDCURRANT){float best=9.;float yy=0.;for(int i=0;i<16;i++){vec4 g=currant(i);float k=length(p-g.xyz);if(k<best){best=k;yy=abs(fract((atan(p.z-g.z,p.x-g.x))/(2.*PI)*7.)-.5);}}
+  Mat m=M(mix(vec3(.85,.01,.02),vec3(1.,.14,.06),f),.07,1.3,.8);m.c=mix(m.c,vec3(1.,.42,.28),.4*smoothstep(.06,.0,yy));m.emit=vec3(.09,.0,.0);return m;}
+ if(uKind==RASPBERRY){vec4 b=fib(normalize(p+vec3(0,.08,0)),84.);float d0=acos(min(b.w,1.));vec3 c=mix(vec3(.98,.1,.2),vec3(.5,.0,.07),smoothstep(.07,.21,d0));return M(c,.28,.75,.45);}
+ if(uKind==PLUM){float b=fbm(p*3.5+2.);vec3 c=mix(vec3(.13,.015,.16),vec3(.36,.26,.6),smoothstep(.35,.75,b));c=mix(c,vec3(.55,.05,.16),.6*smoothstep(.2,.9,p.x+(f-.5)));return M(c,.35,.55,.25);}
+ if(uKind==KIWANO){vec3 q=p;q.xy*=rot(-.3);float d0=acos(min(fib(normalize(q),42.).w,1.));vec3 c=mix(vec3(1.,.42,.01),vec3(1.,.62,.05),fbm(p*5.));c=mix(vec3(1.,.8,.25),c,smoothstep(.0,.16,d0));return M(c,.32,.55,.35);}
+ if(uKind==BAOBAB){float h=noise(p*vec3(60,30,60));vec3 c=mix(vec3(.34,.34,.13),vec3(.62,.58,.3),h*.5+f*.6);c=mix(c,vec3(.3,.2,.08),.6*smoothstep(.55,.75,fbm(p*5.+7.)));return M(c,.85,.12,.15);}
+ if(uKind==COFFEE){vec3 c=mix(vec3(.72,.01,.02),vec3(1.,.13,.04),f);if(length(p-coffeeC(1))<min(length(p-coffeeC(0)),length(p-coffeeC(2))))c=mix(vec3(.95,.42,.05),vec3(.6,.7,.1),smoothstep(-.3,.45,p.y));return M(c,.13,1.,.35);}
+ if(uKind==CACAO){vec3 q=p;q.xy*=rot(-.3);float r=abs(sin(atan(q.z,q.x)*5.));vec3 c=mix(vec3(.5,.07,.02),vec3(1.,.5,.05),pow(r,.7)*(.55+.7*f));c=mix(c,vec3(.95,.72,.1),.5*smoothstep(.2,.9,q.y));return M(c,.42,.45,.2);}
+ if(uKind==PASSION){vec3 c=mix(vec3(.16,.02,.16),vec3(.44,.08,.36),fbm(p*4.));c=mix(c,vec3(.8,.5,.7),.55*smoothstep(.76,.84,noise(p*21.)));return M(c,.35,.6,.15);}
+ if(uKind==PAPAYA){vec3 q=p;q.xy*=rot(-.3);float b=smoothstep(-.7,.8,q.y+(f-.5)*1.6);vec3 c=mix(vec3(1.,.55,.05),vec3(.32,.55,.08),b);return M(mix(c,vec3(1.,.72,.12),.3*f),.38,.45,.3);}
+ if(uKind==FINGERLIME){vec3 q=p;q.xy*=rot(-.42);float b=fbm(q*3.+1.);vec3 c=mix(vec3(.2,.42,.05),vec3(.5,.68,.14),b);c=mix(c,vec3(.6,.12,.14),.75*smoothstep(.1,-.8,q.y+(f-.5)));c=mix(c,vec3(.8,.85,.4),.4*smoothstep(.9985,.9994,fib(n,240.).w));return M(c,.3,.65,.25);}
+ if(uKind==GREENAPPLE){vec3 c=mix(vec3(.3,.62,.04),vec3(.58,.82,.12),f);c=mix(c,vec3(.9,.95,.6),.6*smoothstep(.9997,.99985,fib(n,170.).w));return M(c,.16,.85,.3);}
  return M(vec3(1,0,1),.5,.5,0.);}
 
 float seg(float a,float n){return abs(fract(a/(2.*PI)*n)-.5)*2.;} // 1 在瓣膜处
@@ -164,9 +214,9 @@ Mat face(vec3 p){ // 切面
  if(uKind==ORANGE||uKind==LEMON){bool L=uKind==LEMON;float R=r+dep;float m=seg(a,L?9.:10.);float pulp=fbm(vec3(cos(a)*r*7.+r*3.,sin(a)*r*7.,r*4.))+.35*noise(vec3(a*22.,r*7.,1.));
   vec3 c=L?mix(vec3(.96,.8,.12),vec3(1.,.95,.42),pulp):mix(vec3(1.,.2,.0),vec3(1.,.4,.03),pulp);vec3 pith=L?vec3(1.,.97,.78):vec3(1.,.9,.68);
   float line=smoothstep(.028,.01,(1.-m)*r*.33);c=mix(c,pith,line*.9);c=mix(c,pith,smoothstep(.1,.06,r));c=mix(c,pith,smoothstep(.105,.085,dep));c=mix(c,L?vec3(1.,.8,.05):vec3(1.,.45,.02),smoothstep(.045,.03,dep));return M(c,.16,.9,.6);}
- if(uKind==APPLE||uKind==GOLDEN){vec3 c=mix(vec3(.99,.93,.66),vec3(1.,.97,.82),f);if(uKind==GOLDEN)c=mix(c,vec3(1.,.8,.25),.55);float st=.26+.09*cos(a*5.);c=mix(c,vec3(.86,.82,.45),.6*smoothstep(.02,.0,abs(r-st)));
+ if(uKind==APPLE||uKind==GOLDEN||uKind==GREENAPPLE){vec3 c=mix(vec3(.99,.93,.66),vec3(1.,.97,.82),f);if(uKind==GOLDEN)c=mix(c,vec3(1.,.8,.25),.55);float st=.26+.09*cos(a*5.);c=mix(c,vec3(.86,.82,.45),.6*smoothstep(.02,.0,abs(r-st)));
   for(int i=0;i<5;i++){float b=float(i)/5.*2.*PI;vec2 v=q.xz-.2*vec2(cos(b),sin(b));v*=rot(b);v.y*=2.;c=mix(c,vec3(.93,.86,.55),smoothstep(.13,.1,length(v)));c=mix(c,vec3(.2,.07,.02),smoothstep(.08,.065,length(v)));}
-  c=mix(c,uKind==GOLDEN?vec3(1.,.6,.05):vec3(.8,.03,.05),smoothstep(.03,.015,dep));return M(c,.3,.5,.5);}
+  c=mix(c,uKind==GOLDEN?vec3(1.,.6,.05):uKind==GREENAPPLE?vec3(.4,.68,.06):vec3(.8,.03,.05),smoothstep(.03,.015,dep));return M(c,.3,.5,.5);}
  if(uKind==PEACH){vec3 c=mix(vec3(1.,.66,.2),vec3(1.,.78,.36),f);c=mix(c,vec3(.85,.1,.1),smoothstep(.55,.33,r+.12*noise(vec3(a*9.,r*3.,0.)))*.85);c=mix(c,vec3(.95,.3,.2),smoothstep(.04,.015,dep));return M(c,.2,.8,.6);}
  if(uKind==KIWI){float ray=noise(vec3(cos(a)*14.,sin(a)*14.,r*2.));vec3 c=mix(vec3(.3,.62,.05),vec3(.6,.84,.16),ray*.8+.2*f);c=mix(c,vec3(.62,.86,.25),smoothstep(.2,.42,r)*0.+.0);
   c=mix(c,vec3(.95,.97,.76),smoothstep(.24,.16,r+.05*ray));for(int i=0;i<34;i++){float b=float(i)/34.*2.*PI;float R=.34+.07*sin(float(i)*2.4);vec2 v=q.xz-R*vec2(cos(b),sin(b));v*=rot(b);v.y*=1.7;c=mix(c,vec3(.02,.015,.02),smoothstep(.042,.03,length(v)));}
@@ -194,6 +244,32 @@ Mat face(vec3 p){ // 切面
   c=mix(c,vec3(.02),s);c=mix(c,vec3(.95,.06,.42),smoothstep(.09,.05,dep));return M(c,.2,.8,.5);}
  if(uKind==GIANT){vec3 c=mix(vec3(1.,.5,.05),vec3(1.,.66,.16),f);float str=noise(vec3(a*26.,r*9.,2.));c=mix(c,mix(vec3(.95,.4,.03),vec3(1.,.72,.25),str),smoothstep(.56,.48,r));for(int i=0;i<16;i++){float b=float(i)/16.*2.*PI;vec2 v=q.xz-(.34+.08*sin(float(i)*3.))*vec2(cos(b),sin(b));v*=rot(b+.5);v.y*=2.;c=mix(c,vec3(1.,.93,.72),smoothstep(.075,.06,length(v)));}
   c=mix(c,vec3(.9,.32,.0),smoothstep(.045,.02,dep));return M(c,.25,.6,.5);}
+ if(uKind==DURIAN){vec3 c=mix(vec3(.96,.92,.76),vec3(1.,.98,.88),f);float lobe=seg(a,5.);float k=length(vec2((r-.37)/.2,lobe*r*.63/.17));
+  c=mix(c,vec3(.93,.8,.5),smoothstep(1.35,1.1,k));c=mix(c,mix(vec3(1.,.74,.12),vec3(1.,.86,.36),f),smoothstep(1.1,.95,k));c=mix(c,vec3(.55,.28,.08),smoothstep(.42,.34,k));c=mix(c,vec3(.5,.5,.12),smoothstep(.05,.02,dep));return M(c,.3,.6,.55);}
+ if(uKind==LYCHEE){vec3 c=mix(vec3(.93,.93,.92),vec3(1.),f);c=mix(c,vec3(.8,.83,.86),.5*smoothstep(.5,.36,r));c=mix(c,vec3(.3,.1,.03)*(.7+.7*f),smoothstep(.37,.35,r));c=mix(c,vec3(.95,.55,.55),smoothstep(.06,.045,dep));c=mix(c,vec3(.75,.05,.1),smoothstep(.04,.025,dep));return M(c,.1,1.1,.8);}
+ if(uKind==MANGOSTEEN){float R=.56;vec3 c=mix(vec3(.62,.05,.2),vec3(.4,.02,.12),smoothstep(.62,.9,r));c+=.06*(nn-.5);float line=smoothstep(.05,.02,(1.-seg(a,6.))*r*.5);vec3 w=mix(vec3(.96,.95,.9),vec3(1.),f);w=mix(w,vec3(.72,.66,.62),line);w=mix(w,vec3(.8,.74,.68),smoothstep(.09,.05,r));
+  c=mix(w,c,smoothstep(R-.015,R+.015,r+.025*seg(a,6.)));return M(c,.18,.85,.6);}
+ if(uKind==REDCURRANT){vec2 best=vec2(9);for(int i=0;i<16;i++){vec4 g=currant(i);if(abs(g.y)<g.w){vec2 v=q.xz-g.xz;if(length(v)<length(best))best=v;}}
+  vec3 c=mix(vec3(1.,.16,.12),vec3(1.,.4,.3),f);float b=atan(best.y,best.x);vec2 v=best-.075*vec2(cos(floor(b/2.094)*2.094+1.047),sin(floor(b/2.094)*2.094+1.047));c=mix(c,vec3(.95,.75,.45),smoothstep(.04,.03,length(v)));c=mix(c,vec3(.75,.0,.03),smoothstep(.04,.015,dep));return M(c,.08,1.2,.9);}
+ if(uKind==RASPBERRY){float ray=noise(vec3(a*6.,r*3.,1.));vec3 c=mix(vec3(1.,.35,.42),vec3(.85,.03,.14),smoothstep(.25,.6,r+.1*ray));float cell=smoothstep(.75,1.,seg(a,14.))*smoothstep(.36,.45,r);c=mix(c,vec3(.55,.0,.08),cell*.7);c=mix(c,vec3(1.,.9,.82),smoothstep(.27,.22,r));c=mix(c,vec3(1.,.82,.5),smoothstep(.05,.035,length(vec2(r-.52,(1.-seg(a+.22,14.))*r*.22))));return M(c,.18,.85,.6);}
+ if(uKind==PLUM){vec3 c=mix(vec3(1.,.6,.1),vec3(1.,.76,.3),f+.25*noise(vec3(a*12.,r*3.,0.)));c=mix(c,vec3(.85,.16,.1),.7*smoothstep(.2,.04,dep));c=mix(c,vec3(.8,.35,.1),.6*smoothstep(.34,.28,r));float st=length(q.xz/vec2(.3,.2));c=mix(c,vec3(.42,.2,.08)*(.6+.8*noise(p*22.)),smoothstep(1.,.94,st));c=mix(c,vec3(.2,.03,.2),smoothstep(.035,.018,dep));return M(c,.16,.9,.6);}
+ if(uKind==KIWANO){float g=fbm(vec3(q.xz*9.,3.));vec3 c=mix(vec3(.22,.6,.05),vec3(.5,.85,.18),g);float line=smoothstep(.04,.01,(1.-seg(a,3.))*r*1.05);c=mix(c,vec3(.8,.93,.55),.8*line);
+  for(int i=0;i<30;i++){float b=float(i)*2.4,R=.52*sqrt((float(i)+1.5)/31.);vec2 v=q.xz-R*vec2(cos(b),sin(b));v*=rot(b);v.y*=1.8;float l=length(v);c=mix(c,vec3(.62,.92,.3),.6*smoothstep(.085,.06,l));c=mix(c,vec3(.98,.96,.8),smoothstep(.05,.04,l));}
+  c=mix(c,vec3(.93,.95,.6),smoothstep(.055,.04,dep));c=mix(c,vec3(1.,.5,.02),smoothstep(.034,.018,dep));return M(c,.08,1.2,.8);}
+ if(uKind==BAOBAB){vec3 c=mix(vec3(.96,.93,.84),vec3(1.,.99,.95),f);c=mix(c,vec3(.75,.62,.45),smoothstep(.6,.72,noise(vec3(q.xz*9.,4.))));for(int i=0;i<13;i++){float b=float(i)*2.4,R=.46*sqrt((float(i)+.6)/13.);vec2 v=q.xz-R*vec2(cos(b),sin(b));v*=rot(b*1.7);v.y*=1.4;c=mix(c,vec3(.75,.3,.15),.5*smoothstep(.1,.08,length(v)));c=mix(c,vec3(.2,.07,.03),smoothstep(.075,.062,length(v)));}
+  c=mix(c,vec3(.5,.28,.1),smoothstep(.1,.085,dep));c=mix(c,vec3(.4,.38,.16),smoothstep(.035,.02,dep));return M(c,.7,.2,.4);}
+ if(uKind==COFFEE){vec2 v=vec2(9);for(int i=0;i<3;i++){vec2 u=q.xz-coffeeC(i).xz;if(length(u)<length(v))v=u;}vec3 c=mix(vec3(1.,.72,.5),vec3(1.,.85,.62),f);
+  vec2 u=vec2(abs(v.x)-.13,v.y);float k=length(u/vec2(.115,.22));c=mix(c,vec3(.98,.95,.8),smoothstep(1.2,1.1,k));c=mix(c,mix(vec3(.62,.7,.42),vec3(.78,.8,.55),f),smoothstep(1.,.92,k)*step(.012,abs(v.x)));c=mix(c,vec3(.35,.4,.2),smoothstep(.02,.008,abs(u.x+.03*sin(v.y*14.)))*smoothstep(.17,.14,abs(v.y)));
+  c=mix(c,vec3(.85,.05,.04),smoothstep(.055,.03,dep));return M(c,.18,.85,.6);}
+ if(uKind==CACAO){vec3 c=mix(vec3(.95,.8,.5),vec3(1.,.88,.62),f);float R=r+dep;c=mix(c,vec3(1.,.97,.92),smoothstep(.4,.38,r));for(int i=0;i<6;i++){float b=float(i)*1.047+.2;vec2 v=q.xz-.23*vec2(cos(b),sin(b));v*=rot(b);v.y*=1.25;float l=length(v);c=mix(c,vec3(.84,.76,.7),.8*smoothstep(.125,.115,l)*smoothstep(.095,.11,l));c=mix(c,mix(vec3(.3,.07,.12),vec3(.5,.16,.2),nn),smoothstep(.082,.07,l));}
+  c=mix(c,vec3(.8,.3,.04),smoothstep(.045,.02,dep));return M(c,.25,.7,.6);}
+ if(uKind==PASSION){vec3 c=mix(vec3(1.,.55,.02),vec3(1.,.74,.1),f);for(int i=0;i<34;i++){float b=float(i)*2.4,R=.56*sqrt((float(i)+.7)/34.);vec2 v=q.xz-R*vec2(cos(b),sin(b));v*=rot(b);v.y*=1.5;float l=length(v);c=mix(c,vec3(1.,.82,.22),.8*smoothstep(.09,.07,l));c=mix(c,vec3(.04,.025,.02),smoothstep(.05,.04,l));}
+  c=mix(c,vec3(1.,.93,.88),smoothstep(.62,.66,r));c=mix(c,vec3(.75,.25,.45),smoothstep(.11,.07,dep));c=mix(c,vec3(.25,.03,.2),smoothstep(.05,.03,dep));return M(c,.08,1.2,.7);}
+ if(uKind==PAPAYA){vec3 c=mix(vec3(1.,.36,.08),vec3(1.,.52,.16),f);float st=.27+.07*cos(a*5.);c=mix(c,vec3(1.,.72,.35),smoothstep(st+.05,st+.01,r));c=mix(c,vec3(.75,.25,.05),smoothstep(st+.01,st-.02,r));
+  for(int i=0;i<30;i++){float b=float(i)*2.4,R=.29*sqrt((float(i)+.5)/30.);vec2 g=q.xz-R*vec2(cos(b),sin(b));float l=length(g);c=mix(c,vec3(.03,.035,.03)+.25*smoothstep(.03,.0,length(g-vec2(-.012,-.014))),smoothstep(.05,.043,l));}
+  c=mix(c,vec3(1.,.75,.2),smoothstep(.06,.04,dep));c=mix(c,vec3(.7,.65,.1),smoothstep(.03,.015,dep));return M(c,.16,.9,.6);}
+ if(uKind==FINGERLIME){vec3 c=vec3(.95,.3,.36);for(int i=0;i<60;i++){float b=float(i)*2.4,R=.44*sqrt((float(i)+.5)/60.);vec2 v=q.xz-R*vec2(cos(b),sin(b));float l=length(v);vec3 k=mix(vec3(1.,.5,.5),vec3(1.,.78,.66),hash(vec3(float(i),1.,2.)));k=mix(k,vec3(1.),.9*smoothstep(.022,.01,length(v-vec2(-.015,-.018))));c=mix(c,k*(1.-.35*smoothstep(.03,.058,l)),smoothstep(.06,.052,l));}
+  c=mix(c,vec3(.95,.97,.75),smoothstep(.06,.045,dep));c=mix(c,vec3(.35,.5,.08),smoothstep(.035,.018,dep));return M(c,.06,1.4,.8);}
  return M(vec3(.05),.5,.3,0.);}
 
 Mat material(vec3 p,vec3 n,float id){
@@ -203,8 +279,9 @@ Mat material(vec3 p,vec3 n,float id){
   if(uPart==-1&&uKind==PEACH&&length(p)<.45)return M(vec3(.7,.1,.08),.35,.5,.4);
   if(uPart==-1&&uKind==AVOCADO&&length(p-vec3(0,-.05,0))<.42)return M(vec3(.88,.85,.38),.35,.5,.5);}
  if(id==STEM){if(uKind==BOMB)return M(mix(vec3(.75,.55,.3),vec3(.4,.25,.1),step(.5,fract((p.x*1.2+p.y)*14.))),.8,.1,0.);
-  if(uKind==CHERRY||uKind==GRAPE||uKind==DOUBLE)return M(vec3(.34,.48,.1),.5,.3,.2);if(uKind==GIANT)return M(mix(vec3(.3,.36,.1),vec3(.5,.45,.2),noise(p*vec3(20,3,20))),.8,.1,.1);return M(vec3(.27,.15,.05)*(.7+.6*noise(p*20.)),.8,.1,0.);}
+  if(uKind==CHERRY||uKind==GRAPE||uKind==DOUBLE||uKind==REDCURRANT||uKind==COFFEE)return M(vec3(.34,.48,.1),.5,.3,.2);if(uKind==GIANT)return M(mix(vec3(.3,.36,.1),vec3(.5,.45,.2),noise(p*vec3(20,3,20))),.8,.1,.1);return M(vec3(.27,.15,.05)*(.7+.6*noise(p*20.)),.8,.1,0.);}
  if(id==LEAF){float v=noise(p*vec3(12,12,12));if(uKind==STORM)return M(mix(vec3(1.,.25,.55),vec3(.45,.8,.2),smoothstep(.78,1.02,length(p))),.4,.4,.4);
+  if(uKind==MANGOSTEEN)return M(mix(vec3(.2,.36,.1),vec3(.5,.55,.22),v),.5,.35,.2);
   if(uKind==PINEAPPLE)return M(mix(vec3(.06,.28,.1),vec3(.35,.6,.25),v*.8),.45,.4,.3);
   if(uKind==GOLDEN){Mat m=M(vec3(.95,.75,.2),.25,1.,0.);m.metal=1.;return m;}return M(mix(vec3(.08,.36,.05),vec3(.32,.66,.12),v),.4,.45,.45);}
  if(id==DARK){if(uKind==BOMB){Mat m=M(vec3(.42,.38,.33),.25,1.,0.);m.metal=.8;return m;}return M(vec3(.12,.07,.03),.8,.1,0.);}

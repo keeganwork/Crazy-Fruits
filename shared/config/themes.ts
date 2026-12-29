@@ -21,8 +21,15 @@ export const BACKGROUNDS: readonly BackgroundSpec[] = [
 ];
 
 export type MusicStyle = 'sport' | 'kungfu' | 'custom';
-/** custom：只放自己添加的音乐。 */
-export type MusicChoice = 'mix' | MusicStyle | 'off';
+/** custom：只放自己添加的音乐；track:<曲目 key>：固定放这一首。 */
+export type MusicChoice = 'mix' | MusicStyle | 'off' | `track:${string}`;
+const SINGLE_PREFIX = 'track:';
+export const single = (key: string): MusicChoice => `${SINGLE_PREFIX}${key}` as MusicChoice;
+/** 固定放一首时是哪首，否则为 null。 */
+export const singleKey = (choice: MusicChoice): string | null => (choice.startsWith(SINGLE_PREFIX) ? choice.slice(SINGLE_PREFIX.length) : null);
+export const MUSIC_MODES: readonly (readonly [MusicChoice, string])[] = [
+  ['mix', '全部随机'], ['sport', '动感'], ['kungfu', '功夫'], ['custom', '我的音乐'], ['off', '关'],
+];
 
 export interface TrackSpec {
   /** 内置曲是 game/assets/music/<key>.ogg；自己添加的是 custom:<music/ 下的路径>。 */
@@ -42,7 +49,7 @@ export const TRACKS: readonly TrackSpec[] = [
 ];
 
 /** 自己添加的音乐支持的格式。要和 game/assets/files.ts 里的匹配规则一致。 */
-export const AUDIO_FORMATS = ['mp3', 'm4a', 'aac', 'ogg', 'opus', 'wav', 'flac'] as const;
+export const AUDIO_FORMATS = ['mp3', 'mp4', 'm4a', 'aac', 'ogg', 'opus', 'wav', 'flac', 'webm'] as const;
 export const CUSTOM_PREFIX = 'custom:';
 
 /** path 是 music/ 下的相对路径：子目录决定用途，文件名就是曲名。 */

@@ -1,5 +1,6 @@
 import { DIFFICULTIES } from '../../shared/config/game';
 import { SENSITIVITY } from '../../shared/config/gesture';
+import { MUSIC_MODES } from '../../shared/config/themes';
 import { CUSTOM_TRACKS } from '../assets/files';
 import type { Settings } from '../../shared/types/game';
 import type { RemoteKey } from '../platform/keys';
@@ -21,12 +22,8 @@ const ON_OFF = [[true, '开'], [false, '关']] as const;
 
 const OPTIONS = [
   option({
-    key: 'music', name: '背景音乐', hint: '动感：电子、摇滚；功夫：笛子、琵琶、大鼓',
-    choices: [
-      ['mix', '全部随机'], ['sport', '动感'], ['kungfu', '功夫'],
-      ...(CUSTOM_TRACKS.length > 0 ? [['custom', '我的音乐'] as const] : []),
-      ['off', '关'],
-    ],
+    key: 'music', name: '背景音乐', hint: '按风格随机放；想固定放一首，用下面的“换音乐”',
+    choices: MUSIC_MODES.filter(([m]) => m !== 'custom' || CUSTOM_TRACKS.length > 0),
   }),
   option({ key: 'sound', name: '音效', hint: '切水果、炸弹和按钮的声音', choices: ON_OFF }),
   option({
@@ -74,7 +71,7 @@ export class SettingsScene extends BaseScene {
       const y = top + i * step;
       this.text(190, y, o.name, 40, { fontStyle: 'bold' }).setOrigin(0, 0.5);
       this.text(480, y, o.hint, 30, { color: '#ecd2a6' }).setOrigin(0, 0.5);
-      const label = () => o.choices.find(([v]) => v === settings[o.key])?.[1] ?? '';
+      const label = () => o.choices.find(([v]) => v === settings[o.key])?.[1] ?? '固定一首';
       const button = this.button({
         x: 1560, y, width: 300, height: 68, fontSize: 34, label: label(),
         onPress: () => {
@@ -89,6 +86,7 @@ export class SettingsScene extends BaseScene {
     this.services.onSettingsChanged = () => refresh.forEach((f) => f());
     const actions: [string, () => void][] = [
       ['换背景', () => this.leave('Background')],
+      ['换音乐', () => this.leave('Music')],
       ...(native ? [['网络设置', () => this.leave('Network')] as [string, () => void]] : []),
       ['返回首页', () => this.leave('Menu')],
     ];

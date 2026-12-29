@@ -31,18 +31,20 @@ export class MenuScene extends BaseScene {
       ['操作说明', () => this.scene.start('Help')],
       ['成就与刀光', () => this.scene.start('Achievements')],
       ['换背景', () => this.scene.start('Background')],
+      ['换音乐', () => this.scene.start('Music')],
       ['历史成绩', () => this.scene.start('History', { mode: 'classic', players: 1 })],
       ['设置', () => this.scene.start('Settings')],
     ];
     if (native) {
       items.push(['摄像头检测', () => native.openDiagnostics()], ['退出游戏', () => native.exitApp()]);
     }
-    const perRow = native ? 4 : 3;
+    const perRow = native ? 5 : 4;
     items.forEach(([label, onPress], i) => {
       const col = i % perRow;
       const row = Math.floor(i / perRow);
+      const inRow = Math.min(perRow, items.length - row * perRow);
       this.button({
-        x: CENTER_X + (col - (perRow - 1) / 2) * 350, y: 740 + row * 125, width: 310, label, onPress,
+        x: CENTER_X + (col - (inRow - 1) / 2) * 335, y: 740 + row * 125, width: 300, label, onPress,
       });
     });
 
@@ -83,9 +85,9 @@ export class MenuScene extends BaseScene {
       ['cherry', 150, 640, 1.2],
       ['strawberry', 425, 130, 1.0],
       ['grape', 1715, 290, 1.4],
-      ['cranberry', 1530, 520, 1.0],
+      ['kiwano', 1530, 520, 1.0],
       ['avocado', 1775, 640, 1.15],
-      ['peach', 1500, 130, 1.0],
+      ['durian', 1500, 130, 1.0],
     ];
     spots.forEach(([key, x, y, scale], i) => {
       const img = this.image(x, y, key).setAngle(i % 2 ? 12 : -14).setDepth(-1);

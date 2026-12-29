@@ -20,6 +20,9 @@ export const DEFAULT_SETTINGS: Settings = {
   debug: false,
 };
 
+export const CONTINENTS = { asia: '亚洲', europe: '欧洲', africa: '非洲', americas: '美洲', oceania: '大洋洲' } as const;
+export type Continent = keyof typeof CONTINENTS;
+
 export interface FruitSpec {
   key: string;
   name: string;
@@ -34,28 +37,51 @@ export const FRUIT_SCALE = 2.2;
 const BOMB_SCALE = 1.8;
 const enlarge = <T extends FruitSpec>(f: T): T => ({ ...f, radius: Math.round(f.radius * FRUIT_SCALE) });
 
-const BASE_FRUITS: readonly FruitSpec[] = [
-  { key: 'watermelon', name: '西瓜', radius: 108, points: 10, juice: 0xff3b4a },
-  { key: 'coconut', name: '椰子', radius: 90, points: 10, juice: 0xf4fbff },
-  { key: 'pineapple', name: '菠萝', radius: 100, points: 10, juice: 0xffd93b },
-  { key: 'mango', name: '芒果', radius: 84, points: 10, juice: 0xffab1f },
-  { key: 'orange', name: '橙子', radius: 80, points: 10, juice: 0xff9a1f },
-  { key: 'apple', name: '苹果', radius: 80, points: 10, juice: 0xffefb0 },
-  { key: 'peach', name: '桃子', radius: 80, points: 10, juice: 0xffb06a },
-  { key: 'pear', name: '梨', radius: 82, points: 10, juice: 0xf0f0a0 },
-  { key: 'banana', name: '香蕉', radius: 88, points: 10, juice: 0xffee90 },
-  { key: 'lemon', name: '柠檬', radius: 72, points: 15, juice: 0xffe94a },
-  { key: 'kiwi', name: '猕猴桃', radius: 70, points: 15, juice: 0x9bdc3c },
-  { key: 'strawberry', name: '草莓', radius: 72, points: 15, juice: 0xff2d3f },
+/** 归到原产的大洲；猕猴桃等以某地出产闻名的，归到那里。 */
+type RegionalSpec = FruitSpec & { continent: Continent };
+const BASE_FRUITS: readonly RegionalSpec[] = [
+  { key: 'watermelon', name: '西瓜', continent: 'africa', radius: 108, points: 10, juice: 0xff3b4a },
+  { key: 'coconut', name: '椰子', continent: 'oceania', radius: 90, points: 10, juice: 0xf4fbff },
+  { key: 'pineapple', name: '菠萝', continent: 'americas', radius: 100, points: 10, juice: 0xffd93b },
+  { key: 'mango', name: '芒果', continent: 'asia', radius: 84, points: 10, juice: 0xffab1f },
+  { key: 'orange', name: '橙子', continent: 'asia', radius: 80, points: 10, juice: 0xff9a1f },
+  { key: 'apple', name: '苹果', continent: 'asia', radius: 80, points: 10, juice: 0xffefb0 },
+  { key: 'peach', name: '桃子', continent: 'asia', radius: 80, points: 10, juice: 0xffb06a },
+  { key: 'pear', name: '梨', continent: 'europe', radius: 82, points: 10, juice: 0xf0f0a0 },
+  { key: 'banana', name: '香蕉', continent: 'asia', radius: 88, points: 10, juice: 0xffee90 },
+  { key: 'lemon', name: '柠檬', continent: 'asia', radius: 72, points: 15, juice: 0xffe94a },
+  { key: 'kiwi', name: '猕猴桃', continent: 'oceania', radius: 70, points: 15, juice: 0x9bdc3c },
+  { key: 'strawberry', name: '草莓', continent: 'europe', radius: 72, points: 15, juice: 0xff2d3f },
   // 美国特色水果：原产北美，或以加州、华盛顿州等地出产闻名。
-  { key: 'blueberry', name: '蓝莓', radius: 70, points: 15, juice: 0x6a5cff },
-  { key: 'cranberry', name: '蔓越莓', radius: 68, points: 15, juice: 0xe0143c },
-  { key: 'grape', name: '康科德葡萄', radius: 88, points: 10, juice: 0x9a4dff },
-  { key: 'pawpaw', name: '泡泡果', radius: 80, points: 15, juice: 0xffd66a },
-  { key: 'cherry', name: '车厘子', radius: 84, points: 15, juice: 0xc8102e },
-  { key: 'avocado', name: '加州牛油果', radius: 82, points: 10, juice: 0xb7d84b },
+  { key: 'blueberry', name: '蓝莓', continent: 'americas', radius: 70, points: 15, juice: 0x6a5cff },
+  { key: 'cranberry', name: '蔓越莓', continent: 'americas', radius: 68, points: 15, juice: 0xe0143c },
+  { key: 'grape', name: '康科德葡萄', continent: 'americas', radius: 88, points: 10, juice: 0x9a4dff },
+  { key: 'pawpaw', name: '泡泡果', continent: 'americas', radius: 80, points: 15, juice: 0xffd66a },
+  { key: 'cherry', name: '车厘子', continent: 'europe', radius: 84, points: 15, juice: 0xc8102e },
+  { key: 'avocado', name: '加州牛油果', continent: 'americas', radius: 82, points: 10, juice: 0xb7d84b },
+  // 补齐五大洲。
+  { key: 'lychee', name: '荔枝', continent: 'asia', radius: 74, points: 15, juice: 0xfff0f0 },
+  { key: 'mangosteen', name: '山竹', continent: 'asia', radius: 78, points: 15, juice: 0xc02a6a },
+  { key: 'raspberry', name: '树莓', continent: 'europe', radius: 76, points: 15, juice: 0xff2a5c },
+  { key: 'plum', name: '欧洲李', continent: 'europe', radius: 78, points: 10, juice: 0xffa030 },
+  { key: 'baobab', name: '猴面包果', continent: 'africa', radius: 90, points: 10, juice: 0xf6ecd2 },
+  { key: 'coffee', name: '咖啡果', continent: 'africa', radius: 84, points: 15, juice: 0xff4a30 },
+  { key: 'passion', name: '百香果', continent: 'americas', radius: 76, points: 15, juice: 0xffc21a },
+  { key: 'papaya', name: '番木瓜', continent: 'americas', radius: 94, points: 10, juice: 0xff7a2a },
+  { key: 'greenapple', name: '澳洲青苹', continent: 'oceania', radius: 80, points: 10, juice: 0xe8f5a0 },
 ];
-export const FRUITS: readonly FruitSpec[] = BASE_FRUITS.map(enlarge);
+export const FRUITS: readonly RegionalSpec[] = BASE_FRUITS.map(enlarge);
+
+/** 每个大洲特有的水果，三种模式都会出现；只有切中它们，才会让屏幕上的水果全部变大。 */
+export type EndemicKey = 'durian' | 'redcurrant' | 'kiwano' | 'cacao' | 'fingerlime';
+const BASE_ENDEMICS: Record<EndemicKey, RegionalSpec> = {
+  durian: { key: 'durian', name: '榴莲', continent: 'asia', radius: 92, points: 20, juice: 0xffd84a },
+  redcurrant: { key: 'redcurrant', name: '红醋栗', continent: 'europe', radius: 92, points: 20, juice: 0xff2424 },
+  kiwano: { key: 'kiwano', name: '非洲角瓜', continent: 'africa', radius: 90, points: 20, juice: 0x7fe02a },
+  cacao: { key: 'cacao', name: '可可果', continent: 'americas', radius: 94, points: 20, juice: 0xffa040 },
+  fingerlime: { key: 'fingerlime', name: '澳洲指橙', continent: 'oceania', radius: 92, points: 20, juice: 0xff8f9a },
+};
+export const ENDEMICS = Object.fromEntries(Object.entries(BASE_ENDEMICS).map(([k, f]) => [k, enlarge(f)])) as Record<EndemicKey, RegionalSpec>;
 
 /** 限时模式里偶尔出现的特殊水果，切中后立即生效。 */
 export type SpecialKey = 'golden' | 'freeze' | 'storm' | 'double';
@@ -69,7 +95,7 @@ const BASE_SPECIALS: Record<SpecialKey, SpecialSpec> = {
 export const SPECIALS = Object.fromEntries(Object.entries(BASE_SPECIALS).map(([k, f]) => [k, enlarge(f)])) as Record<SpecialKey, SpecialSpec>;
 /** 限时模式最后出场的巨型水果，可以反复切。 */
 export const GIANT: FruitSpec = enlarge({ key: 'giant', name: '巨型南瓜', radius: 170, points: 5, juice: 0xff9a2e });
-export const ALL_FRUITS: readonly FruitSpec[] = [...FRUITS, ...Object.values(SPECIALS), GIANT];
+export const ALL_FRUITS: readonly FruitSpec[] = [...FRUITS, ...Object.values(ENDEMICS), ...Object.values(SPECIALS), GIANT];
 
 export const BOMB_RADIUS = Math.round(74 * BOMB_SCALE);
 
@@ -89,6 +115,8 @@ export interface ModeSpec {
   bombScale: number;
   specialChance: number;
   specials: readonly SpecialKey[];
+  /** 每波带一个大洲特有水果的概率。 */
+  endemicChance: number;
 }
 
 export const MODES: Record<GameMode, ModeSpec> = {
@@ -104,6 +132,7 @@ export const MODES: Record<GameMode, ModeSpec> = {
     bombScale: 1,
     specialChance: 0,
     specials: [],
+    endemicChance: 0.22,
   },
   timed: {
     label: '限时挑战',
@@ -117,6 +146,7 @@ export const MODES: Record<GameMode, ModeSpec> = {
     bombScale: 1,
     specialChance: 0.4,
     specials: ['golden', 'freeze', 'storm', 'double'],
+    endemicChance: 0.2,
   },
   frenzy: {
     label: '水果狂欢',
@@ -130,6 +160,7 @@ export const MODES: Record<GameMode, ModeSpec> = {
     bombScale: 0,
     specialChance: 0.16,
     specials: ['golden', 'freeze', 'double'],
+    endemicChance: 0.12,
   },
 };
 
@@ -197,6 +228,10 @@ export const RULES = {
   freezeScale: 0.4,
   doubleMs: 8000,
   stormMs: 4000,
+  /** 切中大洲特有水果：水果变成几倍大、每次增加的时长（可累加）、变大变小的过渡时间。 */
+  growScale: 2,
+  growMs: 5000,
+  growEaseMs: 220,
   stormIntervalMs: 170,
   /** 巨型水果的停留时间、同一只手两次计分的最短间隔、最多切几刀。 */
   finaleMs: 4500,
