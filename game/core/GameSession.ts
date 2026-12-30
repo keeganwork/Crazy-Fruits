@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, DIFFICULTIES, ENDEMICS, GAME_HEIGHT, GAME_WIDTH, GIANT, MODES, RULES, SPECIALS, type EndemicKey, type SpecialKey } from '../../shared/config/game';
+import { DEFAULT_SETTINGS, DIFFICULTIES, ENDEMICS, GAME_HEIGHT, GAME_WIDTH, GIANT, MAX_FRUIT_RADIUS, MODES, RULES, SPECIALS, type EndemicKey, type SpecialKey } from '../../shared/config/game';
 import { GESTURE } from '../../shared/config/gesture';
 import type { Difficulty, GameMode, GameResult, PlayerCount } from '../../shared/types/game';
 import type { SlashSegment } from '../../shared/types/motion';
@@ -82,6 +82,8 @@ export class GameSession {
     /** 一局时长（秒），0 为不限时；不传时用默认设置。 */
     seconds: number = DEFAULT_SETTINGS[MODES[mode].durationKey],
     fruitSize: number = DEFAULT_SETTINGS.fruitSize,
+    /** 切中大洲特有水果后变大的倍数。 */
+    readonly growScale: number = DEFAULT_SETTINGS.growScale,
   ) {
     const spec = DIFFICULTIES[difficulty];
     this.lives = MODES[mode].hasLives ? new LifeManager(spec.lives) : null;
@@ -158,18 +160,22 @@ export class GameSession {
   }
 
   private get spawnScale(): number {
-    return this.growRemainingMs > 0 ? RULES.growScale : 1;
+    return this.growRemainingMs > 0 ? this.growScale : 1;
   }
 
   private grow(dtMs: number): void {
-    const step = ((RULES.growScale - 1) * dtMs) / RULES.growEaseMs;
+    const step = ((this.growScale - 1) * dtMs) / RULES.growEaseMs;
     const to = this.spawnScale;
     this.growth = to > this.growth ? Math.min(to, this.growth + step) : Math.max(to, this.growth - step);
-    for (const t of this.targets) if (t.kind === 'fruit') t.scale = this.growth;
+    for (const t of this.targets) if (t.kind === 'fruit') t.scale = this.scaleOf(t.radius);
+  }
+
+  private scaleOf(radius: number): number {
+    return Math.min(this.growth, MAX_FRUIT_RADIUS / radius);
   }
 
   private spawn(spec: SpawnSpec, events: GameEvent[]): Target {
-    const target: Target = { ...spec, id: this.nextId++, rotation: 0, sliced: false, scale: spec.kind === 'fruit' ? this.growth : 1 };
+    const target: Target = { ...spec, id: this.nextId++, rotation: 0, sliced: false, scale: spec.kind === 'fruit' ? this.scaleOf(spec.radius) : 1 };
     this.targets.push(target);
     events.push({ type: 'spawn', target });
     return target;

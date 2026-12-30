@@ -1,5 +1,5 @@
 import { BLADES } from '../../shared/config/blades';
-import { DEFAULT_SETTINGS, FRUIT_SIZES, MODES } from '../../shared/config/game';
+import { DEFAULT_SETTINGS, FRUIT_SIZES, GROW_SCALES, MODES } from '../../shared/config/game';
 import { BACKGROUNDS, single, TRACKS } from '../../shared/config/themes';
 import type { NativeApi, Storage } from '../../shared/interfaces/platform';
 import { CUSTOM_TRACKS } from '../assets/files';
@@ -71,6 +71,7 @@ const ALLOWED: { [K in keyof Settings]: readonly Settings[K][] } = {
   background: [...BACKGROUNDS.map((b) => b.key), 'random'],
   difficulty: ['easy', 'normal', 'hard'],
   fruitSize: FRUIT_SIZES.map(([size]) => size),
+  growScale: GROW_SCALES.map(([scale]) => scale),
   classicSeconds: MODES.classic.durations,
   timedSeconds: MODES.timed.durations,
   frenzySeconds: MODES.frenzy.durations,

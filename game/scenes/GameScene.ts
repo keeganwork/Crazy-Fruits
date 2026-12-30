@@ -67,7 +67,7 @@ export class GameScene extends BaseScene {
     this.setup();
     this.mode = data.mode;
     const { settings, storage, input, gesture } = this.services;
-    this.session = new GameSession(this.mode, settings.difficulty, Math.random, settings[MODES[this.mode].durationKey], settings.fruitSize);
+    this.session = new GameSession(this.mode, settings.difficulty, Math.random, settings[MODES[this.mode].durationKey], settings.fruitSize, settings.growScale);
     this.sprites = new Map();
     this.shadows = new Map();
     this.halos = new Map();
@@ -285,7 +285,7 @@ export class GameScene extends BaseScene {
         case 'grow': {
           const { name, continent, juice } = ENDEMICS[e.endemic];
           this.growFullMs = this.session.growRemainingMs;
-          this.announce(e.extended ? `${name}！+${RULES.growMs / 1000} 秒` : `水果变大 ${RULES.growScale} 倍！`);
+          this.announce(e.extended ? `${name}！+${RULES.growMs / 1000} 秒` : `水果变大 ${this.session.growScale} 倍！`);
           this.floatText(e.target.x, e.target.y + 70, `${CONTINENTS[continent]}特有 · ${name}`, '#ffd23c', 64);
           this.effects.burst(e.target.x, e.target.y, juice, 50);
           audio.fanfare();
@@ -442,7 +442,7 @@ export class GameScene extends BaseScene {
 
   private refreshGrow(): void {
     const left = this.session.growRemainingMs;
-    const label = left > 0 ? `水果变大 ×${RULES.growScale}　${(Math.ceil(left / 100) / 10).toFixed(1)} 秒` : '';
+    const label = left > 0 ? `水果变大 ×${this.session.growScale}　${(Math.ceil(left / 100) / 10).toFixed(1)} 秒` : '';
     if (this.growText.text === label) return;
     this.growText.setText(label);
     this.growBar.clear();

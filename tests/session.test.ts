@@ -150,9 +150,9 @@ describe('默认大小', () => {
 });
 
 describe('水果大小设置', () => {
-  it.each(FRUIT_SIZES.map(([size]) => size))('%s 倍：水果按比例，炸弹和巨型水果不变；再变大时仍能飞进画面', (size) => {
+  it.each(FRUIT_SIZES.flatMap(([size]) => [2, 3, 4].map((g) => [size, g])))('%s 倍、变大 %s 倍：水果按比例，炸弹和巨型水果不变；再变大时仍能飞进画面', (size, growScale) => {
     const spawned = (fruitSize: number, grow: boolean) => {
-      const s = new GameSession('timed', 'hard', seeded(9), 40, fruitSize);
+      const s = new GameSession('timed', 'hard', seeded(9), 40, fruitSize, growScale);
       const seen: { t: Target; top: number }[] = [];
       while (!s.over) {
         if (grow && s.growRemainingMs < 1000 && s.targets.every((t) => t.kind !== 'giant')) {
@@ -170,11 +170,22 @@ describe('水果大小设置', () => {
       expect(t.radius).toBeCloseTo(t.kind === 'bomb' ? BOMB_RADIUS : base(t.type) * (t.kind === 'giant' ? 1 : size));
     }
     expect(new Set(plain.map((x) => x.t.kind))).toEqual(new Set(['fruit', 'bomb', 'giant']));
-    // 最后一两秒出来的还没飞完，不算。
-    for (const { t, top } of spawned(size, true).slice(0, -20)) {
+    // 最后一两秒出来的、触发变大时顺带切掉的还没飞完，不算。
+    const flown = spawned(size, true).slice(0, -20).filter(({ t }) => !t.sliced);
+    expect(flown.length).toBeGreaterThan(20);
+    for (const { t, top } of flown) {
       expect(Number.isFinite(t.vx + t.vy)).toBe(true);
       expect(top).toBeLessThan(GAME_HEIGHT - 200);
     }
+    const s = new GameSession('timed', 'normal', () => 0.5, 60, size, growScale);
+    const small = place(s, { radius: 70 * size, vy: -900 });
+    const big = place(s, { radius: 108 * size, vy: -900 });
+    place(s, { type: 'durian' });
+    s.targets.at(-1)!.x = 200;
+    s.slash([{ player: 0, hand: 'right', from: { x: 190, y: 500 }, to: { x: 210, y: 500 }, durationMs: 0 }]);
+    for (let i = 0; i < 40; i++) s.update(10);
+    expect(small.radius * small.scale).toBeCloseTo(Math.min(70 * size * growScale, GAME_HEIGHT / 2));
+    expect(big.radius * big.scale).toBeCloseTo(Math.min(108 * size * growScale, GAME_HEIGHT / 2));
   });
 });
 

@@ -1,8 +1,9 @@
-import { DIFFICULTIES, durationLabel, FRUIT_SIZES, MODES } from '../../shared/config/game';
+import { DIFFICULTIES, durationLabel, FRUIT_SIZES, GROW_SCALES, MODES } from '../../shared/config/game';
 import { SENSITIVITY } from '../../shared/config/gesture';
 import { MUSIC_MODES } from '../../shared/config/themes';
 import { CUSTOM_TRACKS } from '../assets/files';
 import type { GameMode, Settings } from '../../shared/types/game';
+import type { Button } from '../objects/Button';
 import type { RemoteKey } from '../platform/keys';
 import { BaseScene, CENTER_X } from './BaseScene';
 
@@ -32,7 +33,8 @@ const duration = (mode: GameMode) =>
   });
 
 const GAME_OPTIONS = [
-  option({ key: 'fruitSize', name: '水果大小', hint: '平时的大小；切中特有水果会在此基础上再变大 2 倍', choices: FRUIT_SIZES }),
+  option({ key: 'fruitSize', name: '水果大小', hint: '平时的大小；数字越大越容易切中', choices: FRUIT_SIZES }),
+  option({ key: 'growScale', name: '特有水果变大', hint: '切中榴莲等特有水果后，水果变成平时的几倍', choices: GROW_SCALES }),
   duration('classic'),
   duration('timed'),
   duration('frenzy'),
@@ -72,6 +74,8 @@ const TABS = [['游戏设置', GAME_OPTIONS], ['声音与画面', DEVICE_OPTIONS
 
 export class SettingsScene extends BaseScene {
   private needsReload = false;
+  /** 选项按钮对应的加减一档。 */
+  private adjust = new Map<Button, (by: number) => void>();
 
   constructor() {
     super('Settings');
@@ -85,23 +89,32 @@ export class SettingsScene extends BaseScene {
     const { settings, native } = this.services;
     this.title(CENTER_X, 80, '设置', 84);
     const options = TABS[page][1].filter((o) => native || !o.nativeOnly);
-    const step = 92;
-    const top = 325;
+    const step = 90;
+    const top = 336;
     this.panel(CENTER_X, top + ((options.length - 1) * step) / 2, 1640, options.length * step + 24);
+    this.text(CENTER_X, 262, '按左右键减少、增加，按确认键换下一档', 26, { color: '#ecd2a6' });
+    this.adjust = new Map();
     const refresh: (() => void)[] = [];
     options.forEach((o, i) => {
       const y = top + i * step;
       this.text(190, y, o.name, 40, { fontStyle: 'bold' }).setOrigin(0, 0.5);
       this.text(500, y, o.hint, 30, { color: '#ecd2a6' }).setOrigin(0, 0.5);
       const label = () => o.choices.find(([v]) => v === settings[o.key])?.[1] ?? '固定一首';
+      const index = () => o.choices.findIndex(([v]) => v === settings[o.key]);
+      const choose = (at: number) => {
+        this.services.update(o.key, o.choices[at][0]);
+        button.setLabel(label());
+        if (o.reload) this.needsReload = true;
+      };
       const button = this.button({
         x: 1560, y, width: 300, height: 68, fontSize: 34, label: label(),
-        onPress: () => {
-          const at = o.choices.findIndex(([v]) => v === settings[o.key]);
-          this.services.update(o.key, o.choices[(at + 1) % o.choices.length][0]);
-          button.setLabel(label());
-          if (o.reload) this.needsReload = true;
-        },
+        onPress: () => choose((index() + 1) % o.choices.length),
+      });
+      this.adjust.set(button, (by) => {
+        const at = index() + by;
+        if (at < 0 || at >= o.choices.length) return;
+        this.services.audio.move();
+        choose(at);
       });
       refresh.push(() => button.setLabel(label()));
     });
@@ -114,7 +127,7 @@ export class SettingsScene extends BaseScene {
     ];
     TABS.forEach(([name], i) => {
       const button = this.button({
-        x: CENTER_X + (i - 0.5) * 440, y: 195, width: 410, height: 80, primary: i === page, label: name,
+        x: CENTER_X + (i - 0.5) * 440, y: 185, width: 410, height: 80, primary: i === page, label: name,
         onPress: () => i !== page && this.scene.restart({ tab: i }),
       });
       if (tab !== undefined && i === page) this.focus(button, true);
@@ -125,7 +138,9 @@ export class SettingsScene extends BaseScene {
   }
 
   protected override onKey(key: RemoteKey): void {
+    const adjust = this.focused && this.adjust.get(this.focused);
     if (key === 'back') this.leave('Menu');
+    else if (adjust && (key === 'left' || key === 'right')) adjust(key === 'left' ? -1 : 1);
     else super.onKey(key);
   }
 

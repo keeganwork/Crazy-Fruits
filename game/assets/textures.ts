@@ -1,13 +1,13 @@
 import type Phaser from 'phaser';
-import { ALL_FRUITS, BOMB_RADIUS, GIANT, RULES } from '../../shared/config/game';
+import { ALL_FRUITS, BOMB_RADIUS, GIANT } from '../../shared/config/game';
 
 type Ctx = CanvasRenderingContext2D;
 
 const TAU = Math.PI * 2;
 /** 贴图边长相对半径的倍数，给叶子和柄留空。与 tools/art/fruits.glsl 的取景范围一致。 */
 export const FRUIT_TEXTURE_RATIO = 2.6;
-/** 水果贴图比默认大小多画这么多倍，变大以后仍然清晰；显示时要除回来。巨型水果和炸弹不会变大，不用。 */
-export const FRUIT_TEXTURE_SCALE = RULES.growScale;
+/** 水果贴图比默认大小多画这么多倍，变大以后仍然清晰；原图也就这么大，再多画没有用。显示时要除回来。巨型水果和炸弹不会变大，不用。 */
+export const FRUIT_TEXTURE_SCALE = 2;
 export const SPLAT_COUNT = 4;
 export const artKey = (name: string) => `art-${name}`;
 

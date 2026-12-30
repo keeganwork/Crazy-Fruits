@@ -1,4 +1,4 @@
-import { BOMB_RADIUS, ENDEMICS, FRUITS, GAME_HEIGHT, GAME_WIDTH, RULES, SPECIALS, type DifficultySpec, type FruitSpec, type ModeSpec } from '../../shared/config/game';
+import { BOMB_RADIUS, ENDEMICS, FRUITS, GAME_HEIGHT, GAME_WIDTH, MAX_FRUIT_RADIUS, RULES, SPECIALS, type DifficultySpec, type FruitSpec, type ModeSpec } from '../../shared/config/game';
 
 export interface SpawnSpec {
   kind: 'fruit' | 'bomb' | 'giant';
@@ -92,7 +92,7 @@ export class Spawner {
 
   /** at 是 0–1 的通道位置：下方决定横坐标，两侧决定高度。 */
   private launch(base: Pick<SpawnSpec, 'kind' | 'type' | 'radius' | 'points'>, side: Side, at: number, scale: number): SpawnSpec {
-    const radius = base.radius * scale;
+    const radius = Math.min(base.radius * scale, MAX_FRUIT_RADIUS);
     const bottom = side === 'bottom';
     const x = bottom ? lerp(MARGIN, GAME_WIDTH - MARGIN, at) : side === 'left' ? -radius : GAME_WIDTH + radius;
     // 变大以后，两侧的起点要低一些，才有向上抛的余地。

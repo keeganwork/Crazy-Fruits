@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS: Settings = {
   background: 'dojo',
   difficulty: 'normal',
   fruitSize: 1,
+  growScale: 2,
   classicSeconds: 60,
   timedSeconds: 60,
   frenzySeconds: 60,
@@ -22,10 +23,17 @@ export const DEFAULT_SETTINGS: Settings = {
   debug: false,
 };
 
-/** 设置里可选的水果大小。最大 2 倍：再乘上特有水果的 2 倍，西瓜刚好还能放进画面。 */
-export const FRUIT_SIZES: readonly (readonly [number, string])[] = [
-  [0.8, '小（0.8 倍）'], [1, '标准（1 倍）'], [1.25, '较大（1.25 倍）'], [1.5, '大（1.5 倍）'], [2, '特大（2 倍）'],
-];
+/** 从 from 到 to，每档加 step；按整数算再除，避免 1.1 变成 1.1000000000000001。 */
+const steps = (from: number, to: number, step: number): (readonly [number, string])[] =>
+  Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => {
+    const v = Math.round((from + i * step) * 10) / 10;
+    return [v, `${v} 倍`] as const;
+  });
+/** 设置里可选的水果大小，和切中大洲特有水果后变大的倍数。 */
+export const FRUIT_SIZES = steps(1, 2, 0.1);
+export const GROW_SCALES = steps(2, 4, 0.2);
+/** 两项叠加后，水果直径最多和画面一样高。 */
+export const MAX_FRUIT_RADIUS = GAME_HEIGHT / 2;
 
 export const CONTINENTS = { asia: '亚洲', europe: '欧洲', africa: '非洲', americas: '美洲', oceania: '大洋洲' } as const;
 export type Continent = keyof typeof CONTINENTS;
@@ -235,8 +243,7 @@ export const RULES = {
   /** 狂热香蕉：每次增加的时长（可累加），两侧每隔多久各涌出一个水果。 */
   frenzyMs: 6000,
   frenzyIntervalMs: 240,
-  /** 切中大洲特有水果：水果变成几倍大、每次增加的时长（可累加）、变大变小的过渡时间。 */
-  growScale: 2,
+  /** 切中大洲特有水果：每次增加的时长（可累加）、变大变小的过渡时间；变大的倍数在设置里。 */
   growMs: 5000,
   growEaseMs: 220,
   stormIntervalMs: 170,

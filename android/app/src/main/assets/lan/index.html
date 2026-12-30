@@ -67,9 +67,15 @@ const PLAYERS = { 1: '单人', 2: '双人' };
 const LEVELS = { easy: '简单', normal: '标准', hard: '困难' };
 const CAMERA = { idle: '未使用', requesting_permission: '等待授权', permission_denied: '没有权限', no_camera: '没有摄像头',
   opening: '正在打开', streaming: '正常', recovering: '正在恢复', error: '出错' };
+/** 从 from 到 to 每档加 step。用数组：对象会把整数键排到最前面，顺序就乱了。 */
+const steps = (from, to, step) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => {
+  const v = Math.round((from + i * step) * 10) / 10;
+  return [String(v), `${v} 倍`];
+});
 const DURATIONS = { 30: '30 秒', 45: '45 秒', 60: '1 分钟', 90: '90 秒', 120: '2 分钟', 180: '3 分钟', 300: '5 分钟' };
 const SETTINGS = [
-  ['fruitSize', '水果大小', { 0.8: '小（0.8 倍）', 1: '标准（1 倍）', 1.25: '较大（1.25 倍）', 1.5: '大（1.5 倍）', 2: '特大（2 倍）' }],
+  ['fruitSize', '水果大小', steps(1, 2, 0.1)],
+  ['growScale', '特有水果变大', steps(2, 4, 0.2)],
   ['difficulty', '游戏难度', LEVELS],
   ['sensitivity', '体感灵敏度', { low: '低', medium: '中', high: '高' }],
   ['classicSeconds', '经典模式时长', { ...DURATIONS, 0: '不限时' }],
@@ -82,7 +88,7 @@ const SETTINGS = [
   ['sound', '音效', { true: '开', false: '关' }],
   ['mirror', '左右镜像', { true: '开', false: '关' }],
 ];
-const DEFAULTS = { fruitSize: 1, classicSeconds: 60, timedSeconds: 60, frenzySeconds: 60, difficulty: 'normal', sensitivity: 'medium', music: 'mix', background: 'dojo', sound: true, mirror: true };
+const DEFAULTS = { fruitSize: 1, growScale: 2, classicSeconds: 60, timedSeconds: 60, frenzySeconds: 60, difficulty: 'normal', sensitivity: 'medium', music: 'mix', background: 'dojo', sound: true, mirror: true };
 /** 下拉框的值都是文字，发给电视前还原成开关、数字。 */
 const toValue = (text) => text === 'true' ? true : text === 'false' ? false : /^[\d.]+$/.test(text) ? Number(text) : text;
 const view = { mode: 'classic', players: '1' };
@@ -131,17 +137,18 @@ function drawResults() {
 }
 function drawSettings(current) {
   $('settings').replaceChildren(...SETTINGS.map(([key, name, choices]) => {
+    const options = Array.isArray(choices) ? choices : Object.entries(choices);
     const label = el('label', name);
     label.className = 'row';
     const select = document.createElement('select');
-    select.append(...Object.entries(choices).map(([v, text]) => Object.assign(el('option', text), { value: v })));
+    select.append(...options.map(([v, text]) => Object.assign(el('option', text), { value: v })));
     const value = String(current[key] ?? DEFAULTS[key]);
     // 电视上固定了一首自己添加的音乐，手机这边不知道曲名列表，单独补一项。
-    if (!(value in choices)) select.append(Object.assign(el('option', value.replace(/^.*[/:]|\.\w+$/g, '')), { value }));
+    if (!options.some(([v]) => v === value)) select.append(Object.assign(el('option', value.replace(/^.*[/:]|\.\w+$/g, '')), { value }));
     select.value = value;
     select.onchange = () => attempt(async () => {
       await api('PUT', '/api/settings', { [key]: toValue(select.value) });
-      say(`已修改“${name}”${['difficulty', 'fruitSize'].includes(key) || key.endsWith('Seconds') ? '，下一局生效' : key === 'background' ? '，电视换页面时生效' : ''}`);
+      say(`已修改“${name}”${['difficulty', 'fruitSize', 'growScale'].includes(key) || key.endsWith('Seconds') ? '，下一局生效' : key === 'background' ? '，电视换页面时生效' : ''}`);
     });
     label.append(select);
     return label;

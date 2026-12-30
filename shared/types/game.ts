@@ -19,6 +19,8 @@ export interface Settings {
   difficulty: Difficulty;
   /** 水果平时的大小，是标准大小的几倍；切中大洲特有水果后在此基础上再变大。 */
   fruitSize: number;
+  /** 切中大洲特有水果后，水果变成平时的几倍大。 */
+  growScale: number;
   /** 各模式一局的时长，秒；经典模式的 0 表示不限时。 */
   classicSeconds: number;
   timedSeconds: number;
