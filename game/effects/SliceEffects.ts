@@ -115,7 +115,7 @@ export class SliceEffects {
 
   private splat(x: number, y: number, radius: number, tint: number): void {
     if (this.splats.length >= MAX_SPLATS) this.removeSplat(this.splats[0]);
-    const s = (this.unit * radius) / 120;
+    const s = (this.unit * radius) / 74;
     const splat = this.scene.add
       .image(x, y, `splat-${Phaser.Math.Between(0, SPLAT_COUNT - 1)}`)
       .setTint(tint)

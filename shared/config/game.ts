@@ -32,14 +32,9 @@ export interface FruitSpec {
   juice: number;
 }
 
-/** 水果和炸弹的整体大小倍数；下面各项的半径是放大前的基准值。炸弹放得少一些，免得躲不开。 */
-export const FRUIT_SCALE = 2.2;
-const BOMB_SCALE = 1.8;
-const enlarge = <T extends FruitSpec>(f: T): T => ({ ...f, radius: Math.round(f.radius * FRUIT_SCALE) });
-
 /** 归到原产的大洲；猕猴桃等以某地出产闻名的，归到那里。 */
 type RegionalSpec = FruitSpec & { continent: Continent };
-const BASE_FRUITS: readonly RegionalSpec[] = [
+export const FRUITS: readonly RegionalSpec[] = [
   { key: 'watermelon', name: '西瓜', continent: 'africa', radius: 108, points: 10, juice: 0xff3b4a },
   { key: 'coconut', name: '椰子', continent: 'oceania', radius: 90, points: 10, juice: 0xf4fbff },
   { key: 'pineapple', name: '菠萝', continent: 'americas', radius: 100, points: 10, juice: 0xffd93b },
@@ -70,34 +65,32 @@ const BASE_FRUITS: readonly RegionalSpec[] = [
   { key: 'papaya', name: '番木瓜', continent: 'americas', radius: 94, points: 10, juice: 0xff7a2a },
   { key: 'greenapple', name: '澳洲青苹', continent: 'oceania', radius: 80, points: 10, juice: 0xe8f5a0 },
 ];
-export const FRUITS: readonly RegionalSpec[] = BASE_FRUITS.map(enlarge);
 
 /** 每个大洲特有的水果，三种模式都会出现；只有切中它们，才会让屏幕上的水果全部变大。 */
 export type EndemicKey = 'durian' | 'redcurrant' | 'kiwano' | 'cacao' | 'fingerlime';
-const BASE_ENDEMICS: Record<EndemicKey, RegionalSpec> = {
+export const ENDEMICS: Record<EndemicKey, RegionalSpec> = {
   durian: { key: 'durian', name: '榴莲', continent: 'asia', radius: 92, points: 20, juice: 0xffd84a },
   redcurrant: { key: 'redcurrant', name: '红醋栗', continent: 'europe', radius: 92, points: 20, juice: 0xff2424 },
   kiwano: { key: 'kiwano', name: '非洲角瓜', continent: 'africa', radius: 90, points: 20, juice: 0x7fe02a },
   cacao: { key: 'cacao', name: '可可果', continent: 'americas', radius: 94, points: 20, juice: 0xffa040 },
   fingerlime: { key: 'fingerlime', name: '澳洲指橙', continent: 'oceania', radius: 92, points: 20, juice: 0xff8f9a },
 };
-export const ENDEMICS = Object.fromEntries(Object.entries(BASE_ENDEMICS).map(([k, f]) => [k, enlarge(f)])) as Record<EndemicKey, RegionalSpec>;
 
-/** 限时模式里偶尔出现的特殊水果，切中后立即生效。 */
-export type SpecialKey = 'golden' | 'freeze' | 'storm' | 'double';
+/** 限时挑战和水果狂欢里偶尔出现的特殊水果，切中后立即生效；狂热香蕉只在水果狂欢里有。 */
+export type SpecialKey = 'golden' | 'freeze' | 'storm' | 'double' | 'frenzy';
 type SpecialSpec = FruitSpec & { effect: string };
-const BASE_SPECIALS: Record<SpecialKey, SpecialSpec> = {
+export const SPECIALS: Record<SpecialKey, SpecialSpec> = {
   golden: { key: 'golden', name: '金苹果', radius: 72, points: 30, juice: 0xffd23c, effect: '+3 秒' },
   freeze: { key: 'freeze', name: '冰冻果', radius: 76, points: 10, juice: 0x9be8ff, effect: '时间变慢！' },
   storm: { key: 'storm', name: '风暴果', radius: 76, points: 10, juice: 0xff7ad9, effect: '水果雨！' },
   double: { key: 'double', name: '双倍果', radius: 76, points: 10, juice: 0xb98cff, effect: '双倍得分！' },
+  frenzy: { key: 'frenzy', name: '狂热香蕉', radius: 92, points: 10, juice: 0xff5a1f, effect: '水果狂热！' },
 };
-export const SPECIALS = Object.fromEntries(Object.entries(BASE_SPECIALS).map(([k, f]) => [k, enlarge(f)])) as Record<SpecialKey, SpecialSpec>;
 /** 限时模式最后出场的巨型水果，可以反复切。 */
-export const GIANT: FruitSpec = enlarge({ key: 'giant', name: '巨型南瓜', radius: 170, points: 5, juice: 0xff9a2e });
+export const GIANT: FruitSpec = { key: 'giant', name: '巨型南瓜', radius: 170, points: 5, juice: 0xff9a2e };
 export const ALL_FRUITS: readonly FruitSpec[] = [...FRUITS, ...Object.values(ENDEMICS), ...Object.values(SPECIALS), GIANT];
 
-export const BOMB_RADIUS = Math.round(74 * BOMB_SCALE);
+export const BOMB_RADIUS = 74;
 
 export interface ModeSpec {
   label: string;
@@ -150,7 +143,7 @@ export const MODES: Record<GameMode, ModeSpec> = {
   },
   frenzy: {
     label: '水果狂欢',
-    summary: '满屏水果雨，没有炸弹\n一刀多切有额外奖励',
+    summary: '水果更密，没有炸弹\n切中狂热香蕉，水果大爆发',
     hasLives: false,
     durationKey: 'frenzySeconds',
     durations: [30, 45, 60, 90, 120],
@@ -158,8 +151,9 @@ export const MODES: Record<GameMode, ModeSpec> = {
     intervalScale: 0.42,
     extraPerWave: 3,
     bombScale: 0,
-    specialChance: 0.16,
-    specials: ['golden', 'freeze', 'double'],
+    specialChance: 0.2,
+    // 狂热香蕉是这个模式的主角，出现机会加倍。
+    specials: ['frenzy', 'frenzy', 'golden', 'freeze', 'double'],
     endemicChance: 0.12,
   },
 };
@@ -228,6 +222,9 @@ export const RULES = {
   freezeScale: 0.4,
   doubleMs: 8000,
   stormMs: 4000,
+  /** 狂热香蕉：每次增加的时长（可累加），两侧每隔多久各涌出一个水果。 */
+  frenzyMs: 6000,
+  frenzyIntervalMs: 240,
   /** 切中大洲特有水果：水果变成几倍大、每次增加的时长（可累加）、变大变小的过渡时间。 */
   growScale: 2,
   growMs: 5000,

@@ -62,6 +62,8 @@ export class GameSession {
   private growth = 1;
   private stormUntil = 0;
   private nextStormAt = 0;
+  private frenzyUntil = 0;
+  private nextFrenzyAt = 0;
   private nextLifeAt: number = RULES.lifeEvery;
   private giant: Target | null = null;
   private giantHits = 0;
@@ -129,6 +131,10 @@ export class GameSession {
       this.nextStormAt = this.elapsedMs + RULES.stormIntervalMs;
       this.spawn(this.spawner.extra(this.spawnScale), events);
     }
+    if (this.frenzyRemainingMs > 0 && this.elapsedMs >= this.nextFrenzyAt) {
+      this.nextFrenzyAt = this.elapsedMs + RULES.frenzyIntervalMs;
+      for (const side of ['left', 'right'] as const) this.spawn(this.spawner.extra(this.spawnScale, side), events);
+    }
     return events;
   }
 
@@ -143,6 +149,11 @@ export class GameSession {
   /** 水果变大还剩多久，毫秒；没有变大时为 0。暂停时不走。 */
   get growRemainingMs(): number {
     return Math.max(0, this.growUntil - this.elapsedMs);
+  }
+
+  /** 水果狂热还剩多久，毫秒。 */
+  get frenzyRemainingMs(): number {
+    return Math.max(0, this.frenzyUntil - this.elapsedMs);
   }
 
   private get spawnScale(): number {
@@ -240,6 +251,7 @@ export class GameSession {
     if (special === 'golden') this.timer?.add(RULES.goldenBonusMs);
     if (special === 'freeze') this.freezeUntil = this.elapsedMs + RULES.freezeMs;
     if (special === 'storm') this.stormUntil = this.elapsedMs + RULES.stormMs;
+    if (special === 'frenzy') this.frenzyUntil = Math.max(this.frenzyUntil, this.elapsedMs) + RULES.frenzyMs;
     if (special === 'double') {
       this.doubleUntil = this.elapsedMs + RULES.doubleMs;
       this.score.multiplier = 2;
@@ -257,6 +269,7 @@ export class GameSession {
     this.finaleEndsAt = this.elapsedMs + RULES.finaleMs;
     this.freezeUntil = 0;
     this.growUntil = 0;
+    this.frenzyUntil = 0;
     // 炸弹退场，最后几秒放心切。
     for (const t of this.targets) if (t.kind === 'bomb') t.sliced = true;
     this.giant = this.spawn(

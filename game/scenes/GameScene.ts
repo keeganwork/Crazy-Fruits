@@ -3,6 +3,7 @@ import { ACHIEVEMENTS, isDone, readProgress } from '../../shared/config/achievem
 import { CONTINENTS, ENDEMICS, GAME_HEIGHT, GAME_WIDTH, MODES, RULES, SPECIALS } from '../../shared/config/game';
 import type { GameMode, ResultGroup } from '../../shared/types/game';
 import { HANDS, type HandId } from '../../shared/types/motion';
+import { FRUIT_TEXTURE_SCALE } from '../assets/textures';
 import { GameSession, type GameEvent, type Target } from '../core/GameSession';
 import { backgroundSpec } from '../effects/Backdrop';
 import { juiceOf } from '../effects/SliceEffects';
@@ -44,6 +45,8 @@ export class GameScene extends BaseScene {
   /** 进度条满格对应的时长：最近一次切中时的剩余时间。 */
   private growFullMs = 1;
   private frost!: Phaser.GameObjects.Rectangle;
+  /** 水果狂热时的暖色罩。 */
+  private heat!: Phaser.GameObjects.Rectangle;
   private debug: DebugOverlay | null = null;
   private scoreText!: Phaser.GameObjects.Text;
   private comboText!: Phaser.GameObjects.Text;
@@ -101,11 +104,12 @@ export class GameScene extends BaseScene {
       .setDepth(60);
     const status = (x: number) => this.text(x, GAME_HEIGHT - 50, '', 32).setOrigin(0, 0.5).setDepth(60);
     this.handText = gesture.players.map((_, i) => ({ left: status(60 + i * 560), right: status(310 + i * 560) }));
-    this.effectText = this.title(CENTER_X, 215, '', 46, '#b9f1ff').setDepth(60);
+    this.effectText = this.title(CENTER_X, 215, '', 60, '#b9f1ff').setDepth(60);
     this.growText = this.title(CENTER_X, GROW_BAR.y - 58, '', 76, '#ffd23c').setDepth(60);
     this.growBar = this.add.graphics().setDepth(60);
     this.versusText = gesture.count === 2 ? this.text(CENTER_X, 40, '', 36, { fontStyle: 'bold' }).setDepth(60) : null;
     this.frost = this.add.rectangle(CENTER_X, CENTER_Y, GAME_WIDTH, GAME_HEIGHT, 0x7fd8ff, 0.16).setDepth(2).setVisible(false);
+    this.heat = this.add.rectangle(CENTER_X, CENTER_Y, GAME_WIDTH, GAME_HEIGHT, 0xff4a12, 0.2).setDepth(2).setVisible(false);
     this.shadow = new PlayerShadow(this, this.services);
     this.cursors = new HandCursors(this, this.services);
     this.debug = settings.debug ? new DebugOverlay(this, this.services, this.text(0, 0, '', 26)) : null;
@@ -273,7 +277,10 @@ export class GameScene extends BaseScene {
           this.announce(SPECIALS[e.special].effect);
           this.effects.burst(CENTER_X, 330, SPECIALS[e.special].juice, 40);
           if (e.special === 'freeze') audio.freeze();
-          else audio.bonus();
+          else if (e.special === 'frenzy') {
+            this.floatText(e.target.x, e.target.y + 70, SPECIALS.frenzy.name, '#ff9b3d', 64);
+            audio.fanfare();
+          } else audio.bonus();
           break;
         case 'grow': {
           const { name, continent, juice } = ENDEMICS[e.endemic];
@@ -299,14 +306,14 @@ export class GameScene extends BaseScene {
           audio.slice(e.count);
           break;
         case 'bomb':
-          this.dropSprite(e.target);
+          this.dropSprite(e.target.id);
           this.effects.explode(e.target.x, e.target.y);
           this.floatText(e.target.x, e.target.y, this.session.lives ? '砰！' : `砰！-${RULES.bombPenaltyMs / 1000} 秒`, '#ff6b5e');
           this.refreshHearts();
           audio.bomb();
           break;
         case 'miss':
-          this.dropSprite(e.target);
+          this.dropSprite(e.target.id);
           this.floatText(Phaser.Math.Clamp(e.target.x, 100, GAME_WIDTH - 100), GAME_HEIGHT - 130, '漏掉了', '#ff9d8a');
           this.refreshHearts();
           audio.miss();
@@ -335,10 +342,13 @@ export class GameScene extends BaseScene {
 
   private moveSprites(now: number): void {
     const unit = 1 / this.renderScale;
+    // 漏掉后不提示的水果、终场退场的炸弹没有事件，在这里清掉贴图。
+    const alive = new Set(this.session.targets.map((t) => t.id));
+    for (const id of this.sprites.keys()) if (!alive.has(id)) this.dropSprite(id);
     for (const t of this.session.targets) {
       const sprite = this.sprites.get(t.id)?.setPosition(t.x, t.y).setRotation(t.rotation);
       // 巨型水果的大小由切中时的动画控制。
-      if (t.kind === 'fruit') sprite?.setScale(unit * t.scale);
+      if (t.kind === 'fruit') sprite?.setScale((unit * t.scale) / FRUIT_TEXTURE_SCALE);
       const radius = t.radius * t.scale;
       this.shadows.get(t.id)?.setPosition(t.x + 34, t.y + 46).setScale((unit * radius * 2.5) / 256);
       const pulse = 0.5 + 0.5 * Math.sin(now / (t.kind === 'bomb' ? 75 : 190));
@@ -351,15 +361,15 @@ export class GameScene extends BaseScene {
     }
   }
 
-  private dropSprite(target: Target): void {
+  private dropSprite(id: number): void {
     for (const layer of [this.sprites, this.shadows, this.halos]) {
-      layer.get(target.id)?.destroy();
-      layer.delete(target.id);
+      layer.get(id)?.destroy();
+      layer.delete(id);
     }
   }
 
   private showSlice(t: Target, angle: number, gained: number | null): void {
-    this.dropSprite(t);
+    this.dropSprite(t.id);
     this.effects.slice({ ...t, key: t.type, radius: t.radius * t.scale }, angle, t.kind === 'giant');
     if (gained !== null) this.floatText(t.x, t.y - (t.radius * t.scale) / 2, `+${gained}`, '#ffffff');
   }
@@ -410,7 +420,7 @@ export class GameScene extends BaseScene {
   private burstGiant(): void {
     const giant = this.session.targets.find((t) => t.kind === 'giant');
     if (!giant) return;
-    this.dropSprite(giant);
+    this.dropSprite(giant.id);
     this.showSlice(giant, 0.3, null);
     this.effects.burst(giant.x, giant.y, 0xffb347, 60);
     this.cameras.main.shake(300, 0.01);
@@ -418,9 +428,11 @@ export class GameScene extends BaseScene {
 
   private refreshEffects(): void {
     const { session } = this;
-    const label = [session.frozen ? '冰冻中' : '', session.doubled ? '得分 ×2' : ''].filter(Boolean).join('　');
+    const frenzy = session.frenzyRemainingMs;
+    const label = [frenzy > 0 ? `水果狂热 ${(Math.ceil(frenzy / 100) / 10).toFixed(1)} 秒` : '', session.frozen ? '冰冻中' : '', session.doubled ? '得分 ×2' : ''].filter(Boolean).join('　');
     if (this.effectText.text !== label) this.effectText.setText(label);
     this.frost.setVisible(session.frozen);
+    this.heat.setVisible(frenzy > 0);
     this.refreshGrow();
     if (!this.versusText) return;
     const [a, b] = session.playerScores;

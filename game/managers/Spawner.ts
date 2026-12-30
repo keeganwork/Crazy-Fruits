@@ -75,9 +75,8 @@ export class Spawner {
     });
   }
 
-  /** 水果雨中的一个水果，不带炸弹。 */
-  extra(scale = 1): SpawnSpec {
-    const side = SIDES[Math.floor(this.random() * SIDES.length)];
+  /** 水果雨、狂热时额外的一个水果，不带炸弹。 */
+  extra(scale = 1, side: Side = SIDES[Math.floor(this.random() * SIDES.length)]): SpawnSpec {
     return this.fruit(side, this.random(), this.anyFruit(), scale);
   }
 

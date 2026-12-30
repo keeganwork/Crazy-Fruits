@@ -4,7 +4,7 @@ import type { RemoteKey } from '../platform/keys';
 import { BaseScene, CENTER_X } from './BaseScene';
 
 const ORDER: readonly GameMode[] = ['classic', 'timed', 'frenzy'];
-const ICON: Record<GameMode, string> = { classic: 'watermelon', timed: 'golden', frenzy: 'blueberry' };
+const ICON: Record<GameMode, string> = { classic: 'watermelon', timed: 'golden', frenzy: 'frenzy' };
 
 export class ModeScene extends BaseScene {
   constructor() {

@@ -6,7 +6,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const here = import.meta.dirname;
 const KINDS = ['watermelon', 'orange', 'apple', 'peach', 'lemon', 'kiwi', 'banana', 'strawberry', 'pineapple', 'coconut', 'mango', 'pear',
   'blueberry', 'cranberry', 'grape', 'pawpaw', 'cherry', 'avocado', 'golden', 'freeze', 'storm', 'double', 'giant', 'bomb',
-  'durian', 'lychee', 'mangosteen', 'redcurrant', 'raspberry', 'plum', 'kiwano', 'baobab', 'coffee', 'cacao', 'passion', 'papaya', 'fingerlime', 'greenapple'];
+  'durian', 'lychee', 'mangosteen', 'redcurrant', 'raspberry', 'plum', 'kiwano', 'baobab', 'coffee', 'cacao', 'passion', 'papaya', 'fingerlime', 'greenapple', 'frenzy'];
 const args = process.argv.slice(2);
 const preview = args.includes('--preview');
 const names = args.filter((a) => !a.startsWith('--'));

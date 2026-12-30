@@ -135,6 +135,69 @@ describe('经典模式规则', () => {
   });
 });
 
+describe('默认大小', () => {
+  it('没切中特有水果时，水果按原始大小出现', () => {
+    for (const f of [...FRUITS, ...Object.values(ENDEMICS)]) expect(f.radius).toBeLessThanOrEqual(108);
+    for (const mode of ['classic', 'timed', 'frenzy'] as const) {
+      const s = new GameSession(mode, 'normal', seeded(3));
+      for (let ms = 0; ms < 20_000; ms += 16) {
+        if (s.lives) s.lives.lives = 99;
+        s.update(16);
+        for (const t of s.targets) expect(t.scale).toBe(1);
+      }
+    }
+  });
+});
+
+describe('狂热香蕉', () => {
+  const count = (s: GameSession, ms: number) => {
+    const spawned: Target[] = [];
+    for (let t = 0; t < ms; t += 10) for (const e of s.update(10)) if (e.type === 'spawn') spawned.push(e.target);
+    return spawned;
+  };
+  const eat = (s: GameSession) => {
+    place(s, { type: 'frenzy' });
+    return s.slash([cut(900, 500)]).filter((e) => e.type === 'special');
+  };
+
+  it('切中后 6 秒内水果从两侧大量涌出，没有炸弹，结束后恢复', () => {
+    const calm = count(game('frenzy', 'normal'), 6000).length;
+    const s = game('frenzy', 'normal');
+    expect(eat(s)).toMatchObject([{ special: 'frenzy' }]);
+    expect(s.frenzyRemainingMs).toBe(6000);
+    const wild = count(s, 6000);
+    expect(wild.length).toBeGreaterThan(calm * 2);
+    expect(wild.every((t) => t.kind === 'fruit' && t.scale === 1)).toBe(true);
+    expect(wild.filter((t) => t.vx > 0).length).toBeGreaterThan(20);
+    expect(wild.filter((t) => t.vx < 0).length).toBeGreaterThan(20);
+    expect(s.frenzyRemainingMs).toBe(0);
+    expect(count(s, 6000).length).toBeLessThan(calm * 1.5);
+  });
+
+  it('再切中累加时长；最后的巨型水果出场时停止', () => {
+    const s = game('frenzy', 'normal');
+    eat(s);
+    count(s, 1000);
+    eat(s);
+    expect(s.frenzyRemainingMs).toBeCloseTo(11_000);
+    s.timer!.add(-1e6);
+    expect(types(s.update(10))).toContain('finale');
+    expect(s.frenzyRemainingMs).toBe(0);
+    expect(count(s, 1000)).toHaveLength(0);
+  });
+
+  it('只在水果狂欢里出现，而且几乎每局都有', () => {
+    const seen = (mode: GameMode, seed: number) => {
+      const s = new GameSession(mode, 'normal', seeded(seed));
+      s.lives && (s.lives.lives = 999);
+      return count(s, 45_000).some((t) => t.type === 'frenzy');
+    };
+    const games = Array.from({ length: 20 }, (_, i) => i);
+    expect(games.filter((i) => seen('frenzy', i)).length).toBeGreaterThanOrEqual(17);
+    expect(games.some((i) => seen('classic', i) || seen('timed', i))).toBe(false);
+  });
+});
+
 describe('大洲特有水果', () => {
   const run = (s: GameSession, ms: number) => {
     for (let t = 0; t < ms; t += 10) s.update(10);

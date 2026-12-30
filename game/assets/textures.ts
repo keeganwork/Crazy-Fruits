@@ -1,11 +1,13 @@
 import type Phaser from 'phaser';
-import { ALL_FRUITS, BOMB_RADIUS } from '../../shared/config/game';
+import { ALL_FRUITS, BOMB_RADIUS, GIANT, RULES } from '../../shared/config/game';
 
 type Ctx = CanvasRenderingContext2D;
 
 const TAU = Math.PI * 2;
 /** 贴图边长相对半径的倍数，给叶子和柄留空。与 tools/art/fruits.glsl 的取景范围一致。 */
 export const FRUIT_TEXTURE_RATIO = 2.6;
+/** 水果贴图比默认大小多画这么多倍，变大以后仍然清晰；显示时要除回来。巨型水果和炸弹不会变大，不用。 */
+export const FRUIT_TEXTURE_SCALE = RULES.growScale;
 export const SPLAT_COUNT = 4;
 export const artKey = (name: string) => `art-${name}`;
 
@@ -173,7 +175,7 @@ export function createTextures(textures: Phaser.Textures.TextureManager, scale: 
     );
     textures.remove(artKey(name));
   };
-  for (const f of ALL_FRUITS) cut(f.key, f.radius, [f.key, `${f.key}-top`, `${f.key}-bottom`]);
+  for (const f of ALL_FRUITS) cut(f.key, f === GIANT ? f.radius : f.radius * FRUIT_TEXTURE_SCALE, [f.key, `${f.key}-top`, `${f.key}-bottom`]);
   cut('bomb', BOMB_RADIUS, ['bomb']);
 
   make('heart', 72, 72, (c) => drawHeart(c, 27, true));
