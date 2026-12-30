@@ -10,11 +10,15 @@ export type PlayerCount = 1 | 2;
 export type Rotation = 0 | 90 | 180 | 270;
 
 export interface Settings {
+  /** 默认值改过几次；用来识别旧版本存下的默认值。 */
+  version: number;
   sound: boolean;
   /** 对局中的背景音乐风格；关闭时首页也不放。 */
   music: MusicChoice;
   background: BackgroundChoice;
   difficulty: Difficulty;
+  /** 水果平时的大小，是标准大小的几倍；切中大洲特有水果后在此基础上再变大。 */
+  fruitSize: number;
   /** 各模式一局的时长，秒；经典模式的 0 表示不限时。 */
   classicSeconds: number;
   timedSeconds: number;

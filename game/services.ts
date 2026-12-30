@@ -7,7 +7,7 @@ import { NativeMotionSource } from './input/NativeMotionSource';
 import { AudioManager } from './managers/AudioManager';
 import { MusicPlayer } from './managers/MusicPlayer';
 import { RemoteKeys, type RemoteKey } from './platform/keys';
-import { NativeStorage, sanitizeSettings, WebStorage } from './platform/storage';
+import { NativeStorage, sanitizeSettings, upgradeSettings, WebStorage } from './platform/storage';
 
 const native = window.CrazyFruitsNative;
 const nativeSource = native ? new NativeMotionSource(native) : null;
@@ -32,7 +32,7 @@ export class Services {
   readonly music = new MusicPlayer(this.audio.ctx);
   readonly gesture = new PlayerTracker();
   readonly storage = native ? new NativeStorage(native) : new WebStorage();
-  readonly settings: Settings = sanitizeSettings(this.storage.loadSettings());
+  readonly settings: Settings = sanitizeSettings(upgradeSettings(this.storage.loadSettings()));
   readonly input: InputManager;
   private randomBackground: BackgroundKey = 'dojo';
   /** 应用切到后台时由外壳通知，场景可据此暂停。 */
@@ -43,6 +43,8 @@ export class Services {
   private constructor(source: MotionSource) {
     this.input = new InputManager(this.gesture, source);
     this.shuffleBackground();
+    // 手机页面直接读存储，升级后的默认值要写回去。
+    this.storage.saveSettings(this.settings);
     this.applySettings();
     window.CrazyFruitsWeb = this.webApi();
     document.addEventListener('visibilitychange', () => this.lifecycle(document.hidden ? 'pause' : 'resume'));

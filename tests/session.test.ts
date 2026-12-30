@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession, type GameEvent, type Target } from '../game/core/GameSession';
 import { segmentDistance } from '../game/collision/geometry';
-import { CONTINENTS, DIFFICULTIES, ENDEMICS, FRUITS, GAME_HEIGHT, GAME_WIDTH, RULES } from '../shared/config/game';
+import { ALL_FRUITS, BOMB_RADIUS, CONTINENTS, DIFFICULTIES, ENDEMICS, FRUIT_SIZES, FRUITS, GAME_HEIGHT, GAME_WIDTH, RULES } from '../shared/config/game';
 import type { Difficulty, GameMode } from '../shared/types/game';
 import type { SlashSegment } from '../shared/types/motion';
 import { seeded } from './helpers';
@@ -90,7 +90,7 @@ describe('经典模式规则', () => {
   });
 
   it.each(['easy', 'normal', 'hard'] as const)('%s：水果都会飞进可切范围，进来后不再出左右边界', (difficulty) => {
-    const s = new GameSession('classic', difficulty, seeded(7));
+    const s = new GameSession('classic', difficulty, seeded(7), 0);
     const top = new Map<number, number>();
     const entered = new Set<number>();
     for (let ms = 0; ms < 180_000; ms += 16) {
@@ -145,6 +145,35 @@ describe('默认大小', () => {
         s.update(16);
         for (const t of s.targets) expect(t.scale).toBe(1);
       }
+    }
+  });
+});
+
+describe('水果大小设置', () => {
+  it.each(FRUIT_SIZES.map(([size]) => size))('%s 倍：水果按比例，炸弹和巨型水果不变；再变大时仍能飞进画面', (size) => {
+    const spawned = (fruitSize: number, grow: boolean) => {
+      const s = new GameSession('timed', 'hard', seeded(9), 40, fruitSize);
+      const seen: { t: Target; top: number }[] = [];
+      while (!s.over) {
+        if (grow && s.growRemainingMs < 1000 && s.targets.every((t) => t.kind !== 'giant')) {
+          place(s, { type: 'durian' });
+          s.slash([cut(900, 500)]);
+        }
+        for (const e of s.update(16)) if (e.type === 'spawn') seen.push({ t: e.target, top: e.target.y });
+        for (const x of seen) x.top = Math.min(x.top, x.t.y);
+      }
+      return seen;
+    };
+    const base = (type: string) => ALL_FRUITS.find((f) => f.key === type)!.radius;
+    const plain = spawned(size, false);
+    for (const { t } of plain) {
+      expect(t.radius).toBeCloseTo(t.kind === 'bomb' ? BOMB_RADIUS : base(t.type) * (t.kind === 'giant' ? 1 : size));
+    }
+    expect(new Set(plain.map((x) => x.t.kind))).toEqual(new Set(['fruit', 'bomb', 'giant']));
+    // 最后一两秒出来的还没飞完，不算。
+    for (const { t, top } of spawned(size, true).slice(0, -20)) {
+      expect(Number.isFinite(t.vx + t.vy)).toBe(true);
+      expect(top).toBeLessThan(GAME_HEIGHT - 200);
     }
   });
 });
@@ -417,8 +446,12 @@ describe('自定义时长', () => {
     expect(s.targets.some((t) => t.kind === 'giant')).toBe(false);
   });
 
-  it('经典模式默认不限时；切炸弹只扣心不减时间', () => {
-    expect(game('classic', 'normal').timer).toBeNull();
+  it('三种模式默认都是 1 分钟', () => {
+    for (const mode of ['classic', 'timed', 'frenzy'] as const) expect(game(mode, 'normal').timer!.remainingMs).toBe(60_000);
+  });
+
+  it('经典模式可以不限时；切炸弹只扣心不减时间', () => {
+    expect(new GameSession('classic', 'normal', () => 0.5, 0).timer).toBeNull();
     const s = new GameSession('classic', 'normal', () => 0.5, 60);
     place(s, { kind: 'bomb', type: 'bomb', points: 0 });
     s.slash([cut(900, 500)]);

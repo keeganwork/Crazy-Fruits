@@ -1,5 +1,5 @@
 import { BLADES } from '../../shared/config/blades';
-import { DEFAULT_SETTINGS, MODES } from '../../shared/config/game';
+import { DEFAULT_SETTINGS, FRUIT_SIZES, MODES } from '../../shared/config/game';
 import { BACKGROUNDS, single, TRACKS } from '../../shared/config/themes';
 import type { NativeApi, Storage } from '../../shared/interfaces/platform';
 import { CUSTOM_TRACKS } from '../assets/files';
@@ -65,10 +65,12 @@ export class WebStorage implements Storage {
 const byScore = (a: GameResult, b: GameResult) => b.score - a.score || b.playedAt - a.playedAt;
 
 const ALLOWED: { [K in keyof Settings]: readonly Settings[K][] } = {
+  version: [DEFAULT_SETTINGS.version],
   sound: [true, false],
   music: ['mix', 'sport', 'kungfu', 'custom', 'off', ...[...TRACKS, ...CUSTOM_TRACKS].map((t) => single(t.key))],
   background: [...BACKGROUNDS.map((b) => b.key), 'random'],
   difficulty: ['easy', 'normal', 'hard'],
+  fruitSize: FRUIT_SIZES.map(([size]) => size),
   classicSeconds: MODES.classic.durations,
   timedSeconds: MODES.timed.durations,
   frenzySeconds: MODES.frenzy.durations,
@@ -80,6 +82,15 @@ const ALLOWED: { [K in keyof Settings]: readonly Settings[K][] } = {
   renderScale: [1, 2],
   debug: [true, false],
 };
+
+/** 旧版本会把默认时长（经典不限时、狂欢 45 秒）一起存下来；没改过的换成新的默认值，改过的保留。 */
+export function upgradeSettings(raw: Partial<Settings>): Partial<Settings> {
+  if (raw.version !== undefined) return raw;
+  const out = { ...raw, version: DEFAULT_SETTINGS.version };
+  if (out.classicSeconds === 0) delete out.classicSeconds;
+  if (out.frenzySeconds === 45) delete out.frenzySeconds;
+  return out;
+}
 
 /** 存储里的值可能来自旧版本或已损坏，逐项校验，不合法的用默认值。 */
 export function sanitizeSettings(raw: Partial<Settings>): Settings {

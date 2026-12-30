@@ -28,6 +28,8 @@ export class Spawner {
     private readonly spec: DifficultySpec,
     private readonly mode: ModeSpec,
     private readonly random: () => number = Math.random,
+    /** 设置里选的水果大小。 */
+    private readonly fruitSize = 1,
   ) {}
 
   /** scale：水果当前的放大倍数，决定从多远的画面外飞入、最高飞到哪里。 */
@@ -85,7 +87,7 @@ export class Spawner {
   }
 
   private fruit(side: Side, at: number, f: FruitSpec, scale: number): SpawnSpec {
-    return this.launch({ kind: 'fruit', type: f.key, radius: f.radius, points: f.points }, side, at, scale);
+    return this.launch({ kind: 'fruit', type: f.key, radius: f.radius * this.fruitSize, points: f.points }, side, at, scale);
   }
 
   /** at 是 0–1 的通道位置：下方决定横坐标，两侧决定高度。 */

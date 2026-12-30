@@ -4,13 +4,15 @@ export const GAME_WIDTH = 1920;
 export const GAME_HEIGHT = 1080;
 
 export const DEFAULT_SETTINGS: Settings = {
+  version: 2,
   sound: true,
   music: 'mix',
   background: 'dojo',
   difficulty: 'normal',
-  classicSeconds: 0,
+  fruitSize: 1,
+  classicSeconds: 60,
   timedSeconds: 60,
-  frenzySeconds: 45,
+  frenzySeconds: 60,
   sensitivity: 'medium',
   mirror: true,
   rotation: 0,
@@ -19,6 +21,11 @@ export const DEFAULT_SETTINGS: Settings = {
   renderScale: 1,
   debug: false,
 };
+
+/** 设置里可选的水果大小。最大 2 倍：再乘上特有水果的 2 倍，西瓜刚好还能放进画面。 */
+export const FRUIT_SIZES: readonly (readonly [number, string])[] = [
+  [0.8, '小（0.8 倍）'], [1, '标准（1 倍）'], [1.25, '较大（1.25 倍）'], [1.5, '大（1.5 倍）'], [2, '特大（2 倍）'],
+];
 
 export const CONTINENTS = { asia: '亚洲', europe: '欧洲', africa: '非洲', americas: '美洲', oceania: '大洋洲' } as const;
 export type Continent = keyof typeof CONTINENTS;
@@ -112,13 +119,16 @@ export interface ModeSpec {
   endemicChance: number;
 }
 
+/** 可选的一局时长，秒；经典模式靠心结束，还可以不限时。 */
+const DURATIONS = [30, 45, 60, 90, 120, 180, 300] as const;
+
 export const MODES: Record<GameMode, ModeSpec> = {
   classic: {
     label: '经典模式',
     summary: '漏水果、切炸弹都会扣心\n心用完就结束',
     hasLives: true,
     durationKey: 'classicSeconds',
-    durations: [0, 60, 120, 180, 300],
+    durations: [...DURATIONS, 0],
     finale: false,
     intervalScale: 1,
     extraPerWave: 0,
@@ -132,7 +142,7 @@ export const MODES: Record<GameMode, ModeSpec> = {
     summary: '限定时间内拿最高分\n特殊水果有惊喜，炸弹减时间',
     hasLives: false,
     durationKey: 'timedSeconds',
-    durations: [30, 60, 90, 120, 180],
+    durations: DURATIONS,
     finale: true,
     intervalScale: 0.75,
     extraPerWave: 1,
@@ -146,7 +156,7 @@ export const MODES: Record<GameMode, ModeSpec> = {
     summary: '水果更密，没有炸弹\n切中狂热香蕉，水果大爆发',
     hasLives: false,
     durationKey: 'frenzySeconds',
-    durations: [30, 45, 60, 90, 120],
+    durations: DURATIONS,
     finale: true,
     intervalScale: 0.42,
     extraPerWave: 3,
@@ -159,7 +169,7 @@ export const MODES: Record<GameMode, ModeSpec> = {
 };
 
 export const durationLabel = (seconds: number): string =>
-  seconds === 0 ? '不限时' : seconds < 120 ? `${seconds} 秒` : `${seconds / 60} 分钟`;
+  seconds === 0 ? '不限时' : seconds % 60 ? `${seconds} 秒` : `${seconds / 60} 分钟`;
 
 export interface DifficultySpec {
   label: string;

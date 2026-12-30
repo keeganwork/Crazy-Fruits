@@ -3,7 +3,7 @@ import { ACHIEVEMENTS, isDone, readProgress } from '../../shared/config/achievem
 import { CONTINENTS, ENDEMICS, GAME_HEIGHT, GAME_WIDTH, MODES, RULES, SPECIALS } from '../../shared/config/game';
 import type { GameMode, ResultGroup } from '../../shared/types/game';
 import { HANDS, type HandId } from '../../shared/types/motion';
-import { FRUIT_TEXTURE_SCALE } from '../assets/textures';
+import { FRUIT_TEXTURE_RATIO } from '../assets/textures';
 import { GameSession, type GameEvent, type Target } from '../core/GameSession';
 import { backgroundSpec } from '../effects/Backdrop';
 import { juiceOf } from '../effects/SliceEffects';
@@ -67,7 +67,7 @@ export class GameScene extends BaseScene {
     this.setup();
     this.mode = data.mode;
     const { settings, storage, input, gesture } = this.services;
-    this.session = new GameSession(this.mode, settings.difficulty, Math.random, settings[MODES[this.mode].durationKey]);
+    this.session = new GameSession(this.mode, settings.difficulty, Math.random, settings[MODES[this.mode].durationKey], settings.fruitSize);
     this.sprites = new Map();
     this.shadows = new Map();
     this.halos = new Map();
@@ -348,8 +348,8 @@ export class GameScene extends BaseScene {
     for (const t of this.session.targets) {
       const sprite = this.sprites.get(t.id)?.setPosition(t.x, t.y).setRotation(t.rotation);
       // 巨型水果的大小由切中时的动画控制。
-      if (t.kind === 'fruit') sprite?.setScale((unit * t.scale) / FRUIT_TEXTURE_SCALE);
       const radius = t.radius * t.scale;
+      if (t.kind === 'fruit') sprite?.setScale((radius * FRUIT_TEXTURE_RATIO) / sprite.width);
       this.shadows.get(t.id)?.setPosition(t.x + 34, t.y + 46).setScale((unit * radius * 2.5) / 256);
       const pulse = 0.5 + 0.5 * Math.sin(now / (t.kind === 'bomb' ? 75 : 190));
       this.halos.get(t.id)?.setPosition(t.x, t.y).setScale((unit * radius * (3.6 + pulse * 0.5)) / 256).setAlpha(0.45 + pulse * 0.35);

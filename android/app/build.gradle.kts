@@ -12,8 +12,8 @@ android {
         // 目标电视是 HarmonyOS 4.3（推测兼容 Android 12，API 31），放宽到 API 26。
         minSdk = 26
         targetSdk = 31
-        versionCode = 10
-        versionName = "0.9.0"
+        versionCode = 11
+        versionName = "0.10.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // 电视的 CPU 架构未确认，32 位和 64 位都打进去。

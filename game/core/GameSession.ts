@@ -81,11 +81,12 @@ export class GameSession {
     private readonly random: () => number = Math.random,
     /** 一局时长（秒），0 为不限时；不传时用默认设置。 */
     seconds: number = DEFAULT_SETTINGS[MODES[mode].durationKey],
+    fruitSize: number = DEFAULT_SETTINGS.fruitSize,
   ) {
     const spec = DIFFICULTIES[difficulty];
     this.lives = MODES[mode].hasLives ? new LifeManager(spec.lives) : null;
     this.timer = seconds > 0 ? new GameTimer(seconds * 1000) : null;
-    this.spawner = new Spawner(spec, MODES[mode], random);
+    this.spawner = new Spawner(spec, MODES[mode], random, fruitSize);
   }
 
   update(dtMs: number): GameEvent[] {

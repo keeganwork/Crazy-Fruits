@@ -67,12 +67,14 @@ const PLAYERS = { 1: '单人', 2: '双人' };
 const LEVELS = { easy: '简单', normal: '标准', hard: '困难' };
 const CAMERA = { idle: '未使用', requesting_permission: '等待授权', permission_denied: '没有权限', no_camera: '没有摄像头',
   opening: '正在打开', streaming: '正常', recovering: '正在恢复', error: '出错' };
+const DURATIONS = { 30: '30 秒', 45: '45 秒', 60: '1 分钟', 90: '90 秒', 120: '2 分钟', 180: '3 分钟', 300: '5 分钟' };
 const SETTINGS = [
+  ['fruitSize', '水果大小', { 0.8: '小（0.8 倍）', 1: '标准（1 倍）', 1.25: '较大（1.25 倍）', 1.5: '大（1.5 倍）', 2: '特大（2 倍）' }],
   ['difficulty', '游戏难度', LEVELS],
   ['sensitivity', '体感灵敏度', { low: '低', medium: '中', high: '高' }],
-  ['classicSeconds', '经典模式时长', { 0: '不限时', 60: '60 秒', 120: '2 分钟', 180: '3 分钟', 300: '5 分钟' }],
-  ['timedSeconds', '限时挑战时长', { 30: '30 秒', 60: '60 秒', 90: '90 秒', 120: '2 分钟', 180: '3 分钟' }],
-  ['frenzySeconds', '水果狂欢时长', { 30: '30 秒', 45: '45 秒', 60: '60 秒', 90: '90 秒', 120: '2 分钟' }],
+  ['classicSeconds', '经典模式时长', { ...DURATIONS, 0: '不限时' }],
+  ['timedSeconds', '限时挑战时长', DURATIONS],
+  ['frenzySeconds', '水果狂欢时长', DURATIONS],
   ['music', '背景音乐', { mix: '全部随机', sport: '动感', kungfu: '功夫', custom: '我的音乐', off: '关',
     'track:fruit-market': '水果市集', 'track:juice-rush': '果汁冲刺', 'track:full-heat': '热力全开', 'track:field-sprint': '极速闪切',
     'track:mountain-gate': '山门晨练', 'track:drunken-step': '醉步', 'track:arena-showdown': '擂台争锋' }],
@@ -80,7 +82,9 @@ const SETTINGS = [
   ['sound', '音效', { true: '开', false: '关' }],
   ['mirror', '左右镜像', { true: '开', false: '关' }],
 ];
-const DEFAULTS = { classicSeconds: 0, timedSeconds: 60, frenzySeconds: 45, difficulty: 'normal', sensitivity: 'medium', music: 'mix', background: 'dojo', sound: true, mirror: true };
+const DEFAULTS = { fruitSize: 1, classicSeconds: 60, timedSeconds: 60, frenzySeconds: 60, difficulty: 'normal', sensitivity: 'medium', music: 'mix', background: 'dojo', sound: true, mirror: true };
+/** 下拉框的值都是文字，发给电视前还原成开关、数字。 */
+const toValue = (text) => text === 'true' ? true : text === 'false' ? false : /^[\d.]+$/.test(text) ? Number(text) : text;
 const view = { mode: 'classic', players: '1' };
 let code = location.hash.slice(1) || sessionStorage.getItem('code') || '';
 let results = [];
@@ -136,9 +140,8 @@ function drawSettings(current) {
     if (!(value in choices)) select.append(Object.assign(el('option', value.replace(/^.*[/:]|\.\w+$/g, '')), { value }));
     select.value = value;
     select.onchange = () => attempt(async () => {
-      const value = select.value === 'true' ? true : select.value === 'false' ? false : select.value;
-      await api('PUT', '/api/settings', { [key]: value });
-      say(`已修改“${name}”${key === 'difficulty' ? '，下一局生效' : key === 'background' ? '，电视换页面时生效' : ''}`);
+      await api('PUT', '/api/settings', { [key]: toValue(select.value) });
+      say(`已修改“${name}”${['difficulty', 'fruitSize'].includes(key) || key.endsWith('Seconds') ? '，下一局生效' : key === 'background' ? '，电视换页面时生效' : ''}`);
     });
     label.append(select);
     return label;
